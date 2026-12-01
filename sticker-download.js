@@ -2,17 +2,17 @@
 const stickerDownloads = (() => {
   let current;
   const sw = navigator.serviceWorker;
-  const workerURL = new URL("download-worker.js",document.baseURI);
+  const workerURL = new URL("download-worker.js?v=20",document.baseURI);
   const controlled = () => sw?.controller?.scriptURL === workerURL.href;
   const started = sw && location.protocol !== "file:" ?
     sw.register(workerURL).then(()=>sw.ready).catch(()=>null) : null;
   sw?.addEventListener("message", event=>{
     if(event.source?.scriptURL !== workerURL.href || event.data?.kind!=="kadr-export-request")return;
-    event.ports[0]?.postMessage(current?.key===event.data.key ? current.file : null);
+    event.ports[0]?.postMessage(current?.key===event.data.key ? current.files.find(file=>file.name===event.data.name) : null);
   });
   return {
     clear(){current=null;},
-    async prepare(file){
+    async prepare(file, archive){
       if(!started || !globalThis.crypto?.randomUUID)return null;
       if(!controlled()){
         await new Promise(resolve=>{
@@ -24,7 +24,7 @@ const stickerDownloads = (() => {
       }
       if(!controlled())return null;
       const key=crypto.randomUUID();
-      current={key,file};
+      current={key,files:[file,archive]};
       return new URL("exports/"+key+"/"+file.name,document.baseURI).href;
     }
   };

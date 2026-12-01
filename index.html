@@ -1002,7 +1002,7 @@
   </head>
   <body>
     <header>
-      <b class="brand"><i></i>Кадр</b><span class="tag">0.19</span
+      <b class="brand"><i></i>Кадр</b><span class="tag">0.20</span
       ><button id="tgOpen" class="secondary">Telegram</button><button id="theme" class="secondary" style="margin-left: auto">
         Тема</button
       ><span class="privacy" style="margin-left: 0"
@@ -1339,6 +1339,7 @@
         </button>
       </div>
       <div class="modalBody">
+        <a id="saveZip" class="secondary hidden" style="text-align:center;text-decoration:none">Скачать ZIP</a>
         <button id="tgResult" class="primary hidden">Telegram</button><button id="shareResult" class="secondary hidden">
           Поделиться файлом</button
         ><a id="download" class="hidden" download>Скачать результат</a>
@@ -1360,7 +1361,7 @@
         <p id="checks" class="muted" role="status"></p>
       </div>
     </dialog>
-    <script src="./sticker-download.js"></script>
+    <script src="./sticker-archive.js"></script><script src="./sticker-download.js?v=20"></script>
     <script>
       function isSticker() {
         return mode === "sticker" || mode === "emoji";
@@ -1373,7 +1374,7 @@
         out = null,
         busy = false,
         stop = false;
-      let shareFile = null;
+      let shareFile = null, zipFile = null, zipObjectURL = null, forceZipDownload = false;
       const titles = {
         trim: "Обрезка видео",
         compress: "Сжатие видео",
@@ -1396,7 +1397,9 @@
       function show(id, on = true) {
         $(id).classList.toggle("hidden", !on);
         if (id === "download" && !on) {
-          stickerDownloads.clear();shareFile = null;
+          stickerDownloads.clear();forceZipDownload=false;shareFile = null;zipFile=null;
+          if(zipObjectURL)URL.revokeObjectURL(zipObjectURL);
+          zipObjectURL=null;$("saveZip").removeAttribute("href");show("saveZip",false);
           window.dispatchEvent(new Event("kadr-clear"));show("tgResult",false);
           show("shareResult", false);
           if (out) {
@@ -2173,7 +2176,21 @@
           if (out) URL.revokeObjectURL(out);
           const filename = "kadr-" + mode + "." + ext;
           const file = new File([blob], filename, {type: blob.type.split(";")[0]});
-          const namedURL = isSticker() ? await stickerDownloads.prepare(file) : null;
+          zipFile = isSticker() ? await archiveSticker(file) : null;
+          const namedURL = zipFile ? await stickerDownloads.prepare(file,zipFile) : null;
+          const appleSticker = isAppleMobile() && !!zipFile;
+          if(zipFile){
+            const zipLink=$("saveZip");
+            if(namedURL){
+              zipLink.href=new URL(zipFile.name,namedURL).href;
+              zipLink.removeAttribute("download");
+            }else{
+              zipObjectURL=URL.createObjectURL(zipFile);
+              zipLink.href=zipObjectURL;zipLink.download=zipFile.name;
+            }
+            zipLink.textContent=appleSticker&&canShareFile(zipFile)?"Сохранить ZIP в «Файлы»":"Скачать ZIP";
+            show("saveZip");
+          }
           out = URL.createObjectURL(file);
           $("download").href = namedURL || out;
           if(namedURL)$("download").removeAttribute("download");else $("download").download=filename;
@@ -2183,22 +2200,17 @@
             " · " +
             (blob.size / 1000).toFixed(1) +
             " КБ";
-          show("download");
+          if(appleSticker){$("download").classList.add("hidden");$("download").removeAttribute("href");}
+          else show("download");
           if (mode==="circle" || mode==="sticker") {
             window.dispatchEvent(new CustomEvent("kadr-result",{detail:{mode,blob,duration:(b-a)/speed}}));
             $("tgResult").textContent=mode==="circle"?"Отправить кружок":"Собрать стикерпак";
             show("tgResult");
           }
-          if (
-            typeof File === "function" &&
-            navigator.canShare &&
-            navigator.share
-          ) {
-
-            if (navigator.canShare({ files: [file] })) {
-              shareFile = file;
-              show("shareResult");
-            }
+          if(canShareFile(file)){
+            shareFile=file;
+            $("shareResult").textContent=appleSticker?"Сохранить WebM через «Поделиться»":"Поделиться файлом";
+            show("shareResult");
           }
           if (ext !== "gif") {
             $("resultPreview").src = out;
@@ -2222,8 +2234,8 @@
             : "Готово!";
           $("progress").value = 100;
           $("exportTitle").textContent = "Видео готово";
-          const manualSave = isSticker() && (navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches);
-          $("exportSteps").textContent = manualSave ? "Нажмите «Скачать WEBM», чтобы сохранить "+filename+"." : "✓ Кодирование завершено · запускаем скачивание";
+          const manualSave = appleSticker || isSticker() && (navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches);
+          $("exportSteps").textContent = appleSticker ? "Сохраните ZIP, затем коснитесь архива в приложении «Файлы». Внутри — "+filename+"." : manualSave ? "Нажмите «Скачать WEBM», чтобы сохранить "+filename+"." : "✓ Кодирование завершено · запускаем скачивание";
           $("percent").textContent = "100%";
           show("retryDownload");
           if (!manualSave) $("download").click();
@@ -2623,6 +2635,7 @@
         if (busy) e.preventDefault();
       });
       $("retryButton").onclick = () => {
+        if(!busy && out && isAppleMobile() && zipFile){$("exportDialog").showModal();return;}
         if (!busy && out && !$("download").classList.contains("hidden"))
           $("download").click();
       };
@@ -2688,6 +2701,17 @@
           cropBox.classList.remove("dragging");
         });
 
+      $("saveZip").onclick = async event=>{
+        if(forceZipDownload || !isAppleMobile() || !canShareFile(zipFile))return;
+        event.preventDefault();
+        try{await navigator.share({files:[zipFile]});}
+        catch(error){
+          if(error.name==="AbortError")return;
+          forceZipDownload=true;
+          $("saveZip").textContent="Скачать ZIP";
+          $("status").textContent="Меню «Поделиться» недоступно. Нажмите «Скачать ZIP».";
+        }
+      };
       $("shareResult").onclick = async () => {
         if (!shareFile) return;
         try {
@@ -2695,7 +2719,7 @@
         } catch (error) {
           if (error.name !== "AbortError")
             $("status").textContent =
-              "Поделиться не удалось. Сохраните файл кнопкой скачивания.";
+              zipFile ? "Не удалось поделиться файлом. Сохраните ZIP и распакуйте его в «Файлах»." : "Поделиться не удалось. Сохраните файл кнопкой скачивания.";
         }
       };
 
