@@ -991,7 +991,7 @@
           padding: 16px;
         }
       }
-    </style>
+    #wmPanel{padding:12px;border:1px solid #d5e0eb;border-radius:10px;display:grid;gap:8px}#wmOptions,#wmManual{display:grid;gap:8px}#wmPreview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}.viewbox .previewtext{z-index:2}#wmPanel small{line-height:1.5}</style>
   </head>
   <body>
     <header>
@@ -1072,7 +1072,7 @@
                   playsinline
                   preload="metadata"
                 ></video>
-                <div id="overlay" class="previewtext"></div>
+                <canvas id="wmPreview" class="hidden"></canvas><div id="overlay" class="previewtext"></div>
               </div>
             </div>
             <div class="settings hidden" id="settings">
@@ -1299,7 +1299,7 @@
                 max="2"
                 step="0.05"
                 value="1" /></label
-            ><label
+            ><div id="wmPanel"><label class="line"><b>Удаление водяного знака</b><input type="checkbox" id="wmEnabled"></label><small>Для собственных видео или материалов с разрешением. Автопоиск приблизительный.</small><div id="wmOptions" class="hidden"><label>Область<select id="wmMode"><option value="auto">Авто · поиск в углах</option><option value="manual">Вручную</option></select></label><div id="wmManual" class="hidden"><label>Горизонталь<input id="wmX" type="range" min="0" max="100" value="5"></label><label>Вертикаль<input id="wmY" type="range" min="0" max="100" value="10"></label><label>Ширина<input id="wmW" type="range" min="5" max="60" value="28"></label><label>Высота<input id="wmH" type="range" min="3" max="30" value="12"></label></div><label>Метод<select id="wmMethod"><option value="restore">Восстановление по краям</option><option value="blur">Размытие</option></select></label><label class="line">Показать оригинал<input id="wmOriginal" type="checkbox"></label><small id="wmInfo" role="status"></small></div></div><label
               >Текст на видео<input
                 id="captionText"
                 type="text"
@@ -1969,6 +1969,7 @@
             ctx.filter = effectFilter();
             ctx.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
             ctx.filter = "none";
+            wmClean(ctx,c.width,c.height,{sw,sh,sx,sy});
             let txt = $("captionText").value.trim();
             if (txt) {
               ctx.font = `bold ${Math.max(10, c.width * 0.055)}px sans-serif`;
@@ -2615,6 +2616,28 @@
       } catch (e) {}
       $("circleBot").addEventListener("input", botLink);
       botLink();
-    </script>
+    
+var wmSample,wmScratch;
+function wmRegion(){
+ if(!$('wmEnabled').checked||!v.videoWidth||v.readyState<2)return null;
+ if($('wmMode').value==='manual'){let w=+$('wmW').value/100,h=+$('wmH').value/100;return {x:Math.min(1-w,+$('wmX').value/100),y:Math.min(1-h,+$('wmY').value/100),w,h};}
+ wmSample ||= document.createElement('canvas');let W=120,H=Math.max(48,Math.min(240,Math.round(120*v.videoHeight/v.videoWidth)));wmSample.width=W;wmSample.height=H;
+ let sc=wmSample.getContext('2d',{willReadFrequently:true});sc.drawImage(v,0,0,W,H);let d=sc.getImageData(0,0,W,H).data;
+ let best=null;for(const x of [.02,.63])for(const y of [.05,.69]){let w=.35,h=.24,x0=Math.floor(x*W),y0=Math.floor(y*H),x1=Math.min(W-2,Math.floor((x+w)*W)),y1=Math.min(H-2,Math.floor((y+h)*H));let n=0,minX=W,minY=H,maxX=0,maxY=0;
+ for(let j=Math.max(2,y0);j<y1;j++)for(let i=Math.max(2,x0);i<x1;i++){let p=(j*W+i)*4,a=d[p],b=d[p+1],c=d[p+2];if(Math.min(a,b,c)<190||Math.max(a,b,c)-Math.min(a,b,c)>45)continue;let edge=false;for(let off of [-2,2,-2*W,2*W]){let q=p+off*4;if((a+b+c-d[q]-d[q+1]-d[q+2])/3>65){edge=true;break}}if(edge){n++;minX=Math.min(minX,i);maxX=Math.max(maxX,i);minY=Math.min(minY,j);maxY=Math.max(maxY,j)}}
+ let bw=maxX-minX+1,bh=maxY-minY+1,score=n/(Math.max(1,bw*bh));if(n>=8&&bw>=5&&bh>=2&&score>.035&&(!best||n>best.n)){let l=Math.max(0,minX-4),t=Math.max(0,minY-4);best={n,x:l/W,y:t/H,w:(Math.min(W,maxX+5)-l)/W,h:(Math.min(H,maxY+5)-t)/H}}}return best;
+}
+function wmClean(ctx,W,H,g){if(!$('wmEnabled').checked)return false;let r=wmRegion();if(!r)return false;let x=Math.max(0,Math.floor((r.x*v.videoWidth-g.sx)/g.sw*W)),y=Math.max(0,Math.floor((r.y*v.videoHeight-g.sy)/g.sh*H)),right=Math.min(W,Math.ceil(((r.x+r.w)*v.videoWidth-g.sx)/g.sw*W)),bottom=Math.min(H,Math.ceil(((r.y+r.h)*v.videoHeight-g.sy)/g.sh*H)),w=right-x,h=bottom-y;if(w<2||h<2)return false;
+ if($('wmMethod').value==='blur'){wmScratch ||= document.createElement('canvas');wmScratch.width=w;wmScratch.height=h;let t=wmScratch.getContext('2d');t.drawImage(ctx.canvas,x,y,w,h,0,0,w,h);ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.filter='blur('+Math.max(8,Math.round(w/8))+'px)';ctx.drawImage(wmScratch,x,y);ctx.restore();return true;}
+ let l=Math.max(0,x-1),t=Math.max(0,y-1),rr=Math.min(W-1,right),bb=Math.min(H-1,bottom),rw=rr-l+1,rh=bb-t+1;let im=ctx.getImageData(l,t,rw,rh),d=im.data;
+ let left=x>0,rightOK=right<W,top=y>0,bot=bottom<H;if(!left&&!rightOK&&!top&&!bot)return false;
+ for(let j=y;j<bottom;j++)for(let i=x;i<right;i++){let u=(i-x+.5)/w,z=(j-y+.5)/h,p=((j-t)*rw+i-l)*4;let samples=[[left,((j-t)*rw)*4,1-u],[rightOK,((j-t)*rw+rw-1)*4,u],[top,(i-l)*4,1-z],[bot,((rh-1)*rw+i-l)*4,z]];let sum=samples.reduce((a,b)=>a+(b[0]?b[2]:0),0);for(let k=0;k<3;k++)d[p+k]=samples.reduce((a,b)=>a+(b[0]?d[b[1]+k]*b[2]:0),0)/sum;}ctx.putImageData(im,l,t);return true;
+}
+function wmRefresh(){let c=$('wmPreview'),enabled=$('wmEnabled').checked;show('wmOptions',enabled);show('wmManual',enabled&&$('wmMode').value==='manual');let active=enabled&&!$('wmOriginal').checked&&source&&v.readyState>=2&&!busy;show('wmPreview',!!active);if(!active)return;let box=$('viewbox'),w=Math.max(2,Math.round(box.clientWidth)),h=Math.max(2,Math.round(box.clientHeight));if(c.width!==w)c.width=w;if(c.height!==h)c.height=h;let ctx=c.getContext('2d',{willReadFrequently:true}),g=cropGeometry(w/h);ctx.filter=effectFilter();ctx.drawImage(v,g.sx,g.sy,g.sw,g.sh,0,0,w,h);ctx.filter='none';let found=wmClean(ctx,w,h,g);$('wmInfo').textContent=found?'Область обработана. Проверьте предпросмотр.':'Область не найдена или вне кадра. Попробуйте ручную настройку.';}
+for(const id of ['wmEnabled','wmMode','wmMethod','wmX','wmY','wmW','wmH','wmOriginal'])$(id).addEventListener('input',()=>{wmRefresh();if(id!=='wmOriginal'){show('download',false);show('resultPreview',false);}});
+for(const event of ['seeked','loadeddata','pause'])v.addEventListener(event,wmRefresh);
+window.addEventListener('resize',wmRefresh);
+let wmLast=0;function wmTick(t){if($('wmEnabled').checked&&!busy&&t-wmLast>100){wmLast=t;wmRefresh()}requestAnimationFrame(wmTick)}requestAnimationFrame(wmTick);
+</script>
   </body>
 </html>
