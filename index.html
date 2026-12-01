@@ -994,6 +994,25 @@
 #strip.narrow .handle{min-height:0;height:52%}
 #strip.narrow #left{top:0;bottom:auto}#strip.narrow #right{top:auto;bottom:0}
 
+
+/* Import state: never lay out an uncommitted video beside the picker. */
+.workspace,.layout,.panel{min-width:0;max-width:100%}
+#stage{overflow:hidden;max-width:100%;min-width:0}
+#stage.is-empty{width:100%;display:grid;place-items:center}
+#stage .empty{width:100%;min-width:0;max-width:330px;overflow-wrap:anywhere}
+#stage .viewbox{max-width:100%;min-width:0}
+#stage.is-loading .viewbox{position:absolute;inset:8px;width:auto!important;height:auto!important;opacity:.01;pointer-events:none}
+#stage.is-loading .viewbox video{inset:0!important;width:100%!important;height:100%!important;object-fit:contain}
+#stage.is-loading .empty{position:relative;z-index:1}
+#importStatus{overflow-wrap:anywhere;line-height:1.45}
+#importStatus:empty{display:none}
+#retryImport,#cancelImport{margin-top:8px;width:100%}
+@media(max-width:700px){
+  #stage{width:100%}
+  #wmPanel b,#wmPanel span{min-width:0;overflow-wrap:anywhere}
+  #wmPanel input{flex-shrink:0}
+  .line{flex-wrap:wrap}
+}
 </style>
   </head>
   <body>
@@ -1056,6 +1075,8 @@
                 <button class="primary" id="choose">Выбрать видео</button>
                 <button class="secondary" id="chooseAny" style="margin-top:8px">Открыть из файлов</button>
                 <p id="importStatus" role="status" aria-live="polite"></p>
+                 <button class="secondary hidden" id="retryImport" type="button">Повторить загрузку</button>
+                 <button class="secondary hidden" id="cancelImport" type="button">Отменить загрузку</button>
               </div>
               <div id="viewbox" class="viewbox hidden">
                 <video
@@ -1444,7 +1465,7 @@
           box = $("viewbox");
         if (!source || !v.videoWidth || !v.videoHeight) {
           stage.classList.add("is-empty");
-          show("viewbox", false);
+          if (!stage.classList.contains("is-loading")) show("viewbox", false);
           return;
         }
         stage.classList.remove("is-empty");
@@ -1505,7 +1526,7 @@
       document.querySelectorAll(".tool").forEach(
         (b) =>
           (b.onclick = () => {
-            if (busy) return;
+            if (busy || importController) return;
             document
               .querySelectorAll(".tool")
               .forEach((x) => x.classList.toggle("active", x === b));
@@ -1518,90 +1539,192 @@
       );
       $("choose").onclick = $("replace").onclick = () => $("file").click();
       let importController, stickerController, outroProbe=null;
-      function openVideo(blob, signal) {
-        const url=URL.createObjectURL(blob);
-        if(source)URL.revokeObjectURL(source);
-        source=url;
+      let mediaURL=null, retryFile=null;
+      function releaseMedia(){
+        const old=mediaURL;
+        mediaURL=null;source=null;
+        v.pause();
+        v.removeAttribute("src");
+        v.load();
+        if(old)URL.revokeObjectURL(old);
+      }
+      function bounded(task,signal,ms,message){
         return new Promise((resolve,reject)=>{
-          const finish=error=>{
+          if(signal.aborted){reject(signal.reason);return;}
+          let done=false;
+          const finish=(error,value)=>{
+            if(done)return;done=true;
             clearTimeout(timer);
-            v.removeEventListener("loadeddata",ready);
-            v.removeEventListener("error",failed);
             signal.removeEventListener("abort",cancel);
-            error?reject(error):resolve();
+            error?reject(error):resolve(value);
           };
-          const ready=()=>{
-            if(!v.videoWidth) return finish(Error("В файле нет видеодорожки."));
-            if(!Number.isFinite(v.duration)||v.duration<=0) return finish(Error("Нет длительности видео."));
-            finish();
-          };
-          const failed=()=>finish(Error("Браузер не смог открыть видеодорожку."));
-          const cancel=()=>finish(signal.reason);
-          const timer=setTimeout(failed,15000);
+          const cancel=()=>finish(signal.reason||Error("Загрузка отменена"));
+          const timer=setTimeout(()=>finish(Error(message)),ms);
           signal.addEventListener("abort",cancel,{once:true});
-          v.addEventListener("loadeddata",ready);
-          v.addEventListener("error",failed);
-          v.preload="auto";v.src=url;
+          Promise.resolve().then(task).then(value=>finish(null,value),finish);
         });
       }
-      async function load(f) {
+      function openVideo(blob,signal,retry=false){
+        signal.throwIfAborted();
+        releaseMedia();
+        const url=URL.createObjectURL(blob);
+        mediaURL=url;
+        const stage=$("stage");
+        stage.classList.add("is-empty","is-loading");
+        show("viewbox");show("video");
+        v.setAttribute("playsinline","");
+        v.setAttribute("webkit-playsinline","");
+        return new Promise((resolve,reject)=>{
+          let done=false, nudged=false;
+          const wasMuted=v.muted;
+          const events=["loadedmetadata","loadeddata","canplay","durationchange","seeked","progress"];
+          const finish=error=>{
+            if(done)return;done=true;
+            clearTimeout(timer);clearInterval(poll);
+            for(const event of events)v.removeEventListener(event,check);
+            v.removeEventListener("error",failed);
+            signal.removeEventListener("abort",cancel);
+            if(mediaURL===url){
+              v.pause();v.muted=wasMuted;
+              if(error)releaseMedia();
+            }
+            error?reject(error):resolve(url);
+          };
+          const check=()=>{
+            if(done||mediaURL!==url||v.src!==url)return;
+            if(v.readyState>=1&&v.videoWidth&&v.videoHeight){
+              if(Number.isFinite(v.duration)&&v.duration>0&&v.readyState>=2){
+                finish();return;
+              }
+              // Some iOS WebViews need a playback request to decode a first frame.
+              if(retry&&!nudged&&v.readyState<2){
+                nudged=true;v.muted=true;
+                try{const p=v.play();if(p)p.catch(()=>{});}catch{}
+              }
+            }
+          };
+          const failed=()=>{
+            if(mediaURL===url&&v.src===url&&v.error)
+              finish(Error("Браузер не смог открыть видеодорожку."));
+          };
+          const cancel=()=>finish(signal.reason||Error("Загрузка отменена"));
+          const timer=setTimeout(()=>{
+            if(v.readyState>=1&&v.videoWidth&&!Number.isFinite(v.duration))
+              finish(Error("Нет длительности видео."));
+            else finish(Error("Видео не ответило вовремя."));
+          },retry?12000:7000);
+          const poll=setInterval(check,120);
+          signal.addEventListener("abort",cancel,{once:true});
+          for(const event of events)v.addEventListener(event,check);
+          v.addEventListener("error",failed);
+          try{v.preload="auto";v.src=url;v.load();check();}
+          catch(error){finish(error);}
+        });
+      }
+      async function openWithRetry(blob,signal,report){
+        try{return await openVideo(blob,signal);}
+        catch(error){
+          signal.throwIfAborted();
+          if(error.message==="Нет длительности видео.")throw error;
+          report("Повторно открываем видео…");
+          await bounded(()=>new Promise(resolve=>setTimeout(resolve,200)),signal,1000,"Загрузка прервана.");
+          return openVideo(blob,signal,true);
+        }
+      }
+      async function importCodec(job,signal){
+        const controller=new AbortController();
+        const cancel=()=>controller.abort(signal.reason);
+        signal.throwIfAborted();
+        signal.addEventListener("abort",cancel,{once:true});
+        const timer=setTimeout(()=>controller.abort(Error("Подготовка видео заняла слишком много времени.")),120000);
+        try{return await runMediaCodec(job,controller.signal);}
+        finally{clearTimeout(timer);signal.removeEventListener("abort",cancel);}
+      }
+      async function load(f){
         if(!f||busy)return;
         importController?.abort();
-        const controller=new AbortController(), signal=controller.signal;
-        importController=controller;
-        clearSource();
-        const report=text=>{$("importStatus").textContent=text;};
-        report("Открываем файл…");
-        try {
-          const head=new Uint8Array(await f.slice(0,4).arrayBuffer());
+        const controller=new AbortController(),signal=controller.signal;
+        importController=controller;retryFile=f;
+        const report=text=>{if(importController===controller)$("importStatus").textContent=text;};
+        try{
+          clearSource();
+          show("retryImport",false);show("cancelImport");
+          report("Открываем файл…");
+          if(!f.size)throw Error("Файл пуст.");
+          const head=new Uint8Array(await bounded(()=>f.slice(0,4).arrayBuffer(),signal,20000,"Файл не удалось прочитать. Проверьте, что он скачан на устройство."));
           signal.throwIfAborted();
           const ebml=head[0]===0x1a&&head[1]===0x45&&head[2]===0xdf&&head[3]===0xa3;
           const webm=ebml||/webm|matroska/i.test(f.type)||/\.(webm|mkv)$/i.test(f.name);
           if(!webm&&!f.type.startsWith("video/")&&!/\.(mp4|mov|m4v|avi|3gp)$/i.test(f.name))
             throw Error("Выберите видеофайл, например WebM или MP4.");
           let playable=webm&&!/matroska/i.test(f.type)?f.slice(0,f.size,"video/webm"):f;
-          try {await openVideo(playable,signal);}
+          // Normalize generic MIME types returned by the iOS file picker.
+          if(!webm&&(!f.type||f.type==="application/octet-stream")){
+            const type=/\.mov$/i.test(f.name)?"video/quicktime":/\.m4v$/i.test(f.name)?"video/x-m4v":/\.mp4$/i.test(f.name)?"video/mp4":"";
+            if(type)playable=f.slice(0,f.size,type);
+          }
+          let readyURL;
+          try{readyURL=await openWithRetry(playable,signal,report);}
           catch(nativeError){
             signal.throwIfAborted();
             if(!webm)throw nativeError;
             if(nativeError.message==="Нет длительности видео."){
               report("Восстанавливаем длительность WebM на устройстве…");
               try{
-                const bytes=await runMediaCodec({kind:"remux",file:f},signal);
+                const bytes=await importCodec({kind:"remux",file:f},signal);
                 playable=new Blob([bytes],{type:"video/webm"});
-                await openVideo(playable,signal);
+                readyURL=await openWithRetry(playable,signal,report);
               }catch{signal.throwIfAborted();playable=null;}
             }else playable=null;
             if(!playable){
-              report("Готовим WebM для этого браузера. При первом запуске загружается модуль обработки…");
-              const bytes=await runMediaCodec({kind:"convert",file:f},signal);
+              report("Готовим WebM для этого браузера…");
+              const bytes=await importCodec({kind:"convert",file:f},signal);
               playable=new Blob([bytes],{type:"video/mp4"});
-              await openVideo(playable,signal);
+              readyURL=await openWithRetry(playable,signal,report);
             }
           }
           signal.throwIfAborted();
+          if(importController!==controller||mediaURL!==readyURL)throw Error("Загрузка прервана.");
+          source=readyURL;
           window.currentFileSize=f.size;
           $("start").value=0;$("end").value=v.duration;
           $("start").max=$("end").max=$("seek").max=v.duration;
           $("duration").textContent=v.duration.toFixed(1)+" сек";
+          $("stage").classList.remove("is-loading");
           show("empty",false);show("outroTools");show("settings");show("replace");
           $("export").disabled=false;$("wmOutro").disabled=false;
-          report("");update();thumbnails(playable);v.playbackRate=speed;probeOutro();
+          report("");update();v.playbackRate=speed;
+          retryFile=null;
+          thumbnails(playable);
+          // The optional outro scan runs only on request, not during import.
         }catch(error){
-          if(signal.aborted)return;
-          clearSource();report(error.message||"Не удалось открыть файл.");
+          if(importController!==controller||signal.aborted)return;
+          clearSource();report((error.message||"Не удалось открыть файл.")+" Можно повторить без обновления страницы.");
+          show("retryImport");
+        }finally{
+          if(importController===controller){
+            importController=null;
+            show("cancelImport",false);
+            $("stage").classList.remove("is-loading");
+          }
         }
       }
+      $("retryImport").onclick=()=>{if(retryFile&&!busy)load(retryFile);};
+      $("cancelImport").onclick=()=>{
+        importController?.abort();importController=null;
+        clearSource();show("cancelImport",false);
+        show("retryImport",!!retryFile);
+        $("importStatus").textContent="Загрузка отменена.";
+      };
       function resetWatermark(){ $("wmEnabled").checked=false; }
       function clearSource() {
         outroProbe=null;show("outroTools",false);$("wmStatus").textContent="";$("wmOutro").disabled=true;
-        v.pause();
-        v.onerror = null;
-        v.onloadedmetadata = null;
-        v.removeAttribute("src");
-        v.load();
-        if (source) URL.revokeObjectURL(source);
-        source = null;
+        releaseMedia();
+        $("stage").classList.remove("is-loading");
+        v.classList.add("hidden");
+        cancelAnimationFrame(previewAnimation);
+        $("wmPreview").hidden=true;
+        thumbController?.abort();
         thumbGeneration++;
         $("frames").replaceChildren();
         $("export").disabled = true;
@@ -1627,6 +1750,7 @@
         if (!busy) v.currentTime = +e.target.value;
       };
       v.ontimeupdate = () => {
+        if(!source)return;
         $("seek").value = v.currentTime;
         sync();
         if (!busy && !v.paused && v.currentTime >= +$("end").value) {
@@ -1636,6 +1760,7 @@
         }
       };
       v.onplay = () => {
+        if(!source)return;
         if (
           !busy &&
           (v.currentTime < +$("start").value ||
@@ -2404,45 +2529,48 @@
         else if (f.dataset.locked === "yes") f.value = "auto";
         f.dataset.locked = f.disabled ? "yes" : "no";
       }
-      let thumbGeneration = 0;
-      async function thumbnails(f) {
-        let token = ++thumbGeneration,
-          url = URL.createObjectURL(f),
-          t = document.createElement("video");
-        t.muted = true;
-        t.preload = "auto";
-        t.src = url;
+      let thumbGeneration=0,thumbController=null;
+      async function thumbnails(f){
+        thumbController?.abort();
+        const controller=new AbortController(),signal=controller.signal;
+        thumbController=controller;
+        const token=++thumbGeneration,url=URL.createObjectURL(f),t=document.createElement("video");
+        t.muted=true;t.playsInline=true;t.preload="auto";
         $("frames").replaceChildren();
-        try {
-          await new Promise((ok, no) => {
-            t.onloadeddata = ok;
-            t.onerror = no;
-            setTimeout(no, 8000);
+        const wait=(event,action,ms)=>{
+          return new Promise((resolve,reject)=>{
+            if(signal.aborted){reject(signal.reason);return;}
+            let done=false;
+            const finish=error=>{
+              if(done)return;done=true;clearTimeout(timer);
+              t.removeEventListener(event,ready);t.removeEventListener("error",fail);
+              signal.removeEventListener("abort",cancel);
+              error?reject(error):resolve();
+            };
+            const ready=()=>finish(),fail=()=>finish(Error("Кадр недоступен")),cancel=()=>finish(signal.reason||Error("Отмена"));
+            const timer=setTimeout(fail,ms);
+            t.addEventListener(event,ready);t.addEventListener("error",fail);
+            signal.addEventListener("abort",cancel,{once:true});
+            try{action();}catch(error){finish(error);}
           });
-          let c = document.createElement("canvas");
-          c.width = 140;
-          c.height = 84;
-          let x = c.getContext("2d");
-          for (let i = 0; i < 8; i++) {
-            if (token !== thumbGeneration) break;
-            let target = (t.duration * (i + 0.1)) / 8;
-            if (Math.abs(t.currentTime - target) > 0.01)
-              await new Promise((ok, no) => {
-                t.onseeked = ok;
-                t.currentTime = target;
-                setTimeout(no, 3000);
-              });
-            if (token !== thumbGeneration) break;
-            x.drawImage(t, 0, 0, 140, 84);
-            let img = new Image();
-            img.src = c.toDataURL("image/jpeg", 0.65);
+        };
+        try{
+          await wait("loadeddata",()=>{t.src=url;t.load();},8000);
+          const c=document.createElement("canvas");c.width=140;c.height=84;
+          const x=c.getContext("2d");
+          const count=matchMedia("(max-width:700px)").matches?4:8;
+          for(let i=0;i<count;i++){
+            if(signal.aborted||token!==thumbGeneration)break;
+            const target=t.duration*(i+.1)/count;
+            if(Math.abs(t.currentTime-target)>.01)await wait("seeked",()=>{t.currentTime=target;},3000);
+            if(signal.aborted||token!==thumbGeneration)break;
+            x.drawImage(t,0,0,140,84);
+            const img=new Image();img.style.width=(100/count)+"%";img.src=c.toDataURL("image/jpeg",.65);
             $("frames").append(img);
           }
-        } catch (e) {
-        } finally {
-          t.removeAttribute("src");
-          t.load();
-          URL.revokeObjectURL(url);
+        }catch{}finally{
+          t.pause();t.removeAttribute("src");t.load();URL.revokeObjectURL(url);
+          if(thumbController===controller)thumbController=null;
         }
       }
       window.addEventListener("resize", () => {
