@@ -1263,7 +1263,7 @@
                 max="2"
                 step="0.05"
                 value="1" /></label
-            ><div id="wmPanel"><label class="line"><b>Удаление водяного знака</b><input type="checkbox" id="wmEnabled"></label><small>Поиск компактного знака TikTok. Для собственных видео или материалов с разрешением. Возможны ошибки распознавания.</small><div id="wmOptions" class="hidden"><label>Область<select id="wmMode"><option value="auto">Авто · знак TikTok</option><option value="manual">Вручную</option></select></label><div id="wmManual" class="hidden"><label>Горизонталь<input id="wmX" type="range" min="0" max="100" value="5"></label><label>Вертикаль<input id="wmY" type="range" min="0" max="100" value="10"></label><label>Ширина<input id="wmW" type="range" min="5" max="60" value="28"></label><label>Высота<input id="wmH" type="range" min="3" max="30" value="12"></label></div><label class="line">Показать оригинал<input id="wmOriginal" type="checkbox"></label><small id="wmInfo" role="status"></small></div></div><label
+            ><div id="wmPanel"><label class="line"><b>Удаление водяного знака</b><input type="checkbox" id="wmEnabled"></label><small>Поиск компактного знака TikTok. Для собственных видео или материалов с разрешением. Возможны ошибки распознавания.</small><div id="wmOptions" class="hidden"><label>Область<select id="wmMode"><option value="auto">Авто · распознавание формы TikTok</option><option value="manual">Вручную</option></select></label><div id="wmManual" class="hidden"><label>Горизонталь<input id="wmX" type="range" min="0" max="100" value="5"></label><label>Вертикаль<input id="wmY" type="range" min="0" max="100" value="10"></label><label>Ширина<input id="wmW" type="range" min="5" max="60" value="28"></label><label>Высота<input id="wmH" type="range" min="3" max="30" value="12"></label></div><label class="line">Показать оригинал<input id="wmOriginal" type="checkbox"></label><small id="wmInfo" role="status"></small></div></div><label
               >Текст на видео<input
                 id="captionText"
                 type="text"
@@ -2569,52 +2569,34 @@
     
 var wmSample,wmScratch;
 
-function wmIsMarkPixel(r,g,b){
- const max=Math.max(r,g,b),min=Math.min(r,g,b),lum=(r+g+b)/3;
- return (lum>178&&max-min<82)||(b>150&&g>130&&r<150&&b-g<95)||(r>175&&b>145&&g<170&&Math.abs(r-b)<110);
+const markShape=['0000000000000000','0000000011100000','0000000011100000','0000000011110000','0000000011111000','0000000011111110','0000000011111110','0000111011100110','0011111011100000','0011111011100000','0111100011100000','0111000011100000','0111000011100000','0111100011100000','0011111111000000','0001111111000000','0000111100000000','0000000000000000'];
+function detectMark(d,W,H,channels=4){
+ const short=Math.min(W,H),v=new Float32Array(W*H);for(let i=0;i<v.length;i++){let p=i*channels,r=d[p],g=d[p+1],b=d[p+2];v[i]=Math.min(r,g,b)+.25*(Math.max(r,g,b)-Math.min(r,g,b));}
+ const pos=[],neg=[];for(let j=0;j<18;j+=2)for(let i=0;i<16;i+=2)(markShape[j][i]==='1'?pos:neg).push([i,j]);let best=null;
+ for(const scale of [.065,.075,.085,.095]){const w=Math.round(short*scale),h=Math.round(w*18/16);if(w<8)continue;const step=Math.max(1,Math.floor(w/10));const a=pos.map(([i,j])=>Math.min(w-1,Math.round(i*w/16))+Math.min(h-1,Math.round(j*h/18))*W),b=neg.map(([i,j])=>Math.min(w-1,Math.round(i*w/16))+Math.min(h-1,Math.round(j*h/18))*W);
+ for(const X of [0,Math.floor(W*.72)])for(const Y of [0,Math.floor(H*.70)])for(let y=Y;y<Math.min(H-h,Y+Math.floor(H*.29));y+=step)for(let x=X;x<Math.min(W-w,X+Math.floor(W*.28));x+=step){let k=y*W+x,p=0,n=0,pp=0,nn=0;for(let o of a){let z=v[k+o];p+=z;pp+=z*z}for(let o of b){let z=v[k+o];n+=z;nn+=z*z}p/=a.length;n/=b.length;let contrast=p-n,sd=Math.sqrt(Math.max(0,(pp/a.length+nn/b.length)/2-(p*p+n*n)/2));let score=contrast/(sd+25);if(contrast>23&&p>120&&(!best||score>best.score))best={x,y,w,h,score,contrast};}}
+ return best&&best.score>1.05?best:null;
 }
+function markMask(r,W,H){const u=Math.min(W,H),cx=r.x+r.w/2,cy=r.y+r.h/2,iw=u*.075,ih=iw*18/16,top=cy-ih/2,side=cx<W/2?1:-1;const boxes=[{x:cx-iw*.65,y:top-2,right:cx+iw*.65,bottom:top+ih+2},{x:cx-u*.071,y:top+u*.082,right:cx+u*.071,bottom:top+u*.128},{x:cx+side*u*.013-u*.101,y:top+u*.123,right:cx+side*u*.013+u*.101,bottom:top+u*.177}];return boxes.map(b=>({x:Math.max(0,Math.floor(b.x)),y:Math.max(0,Math.floor(b.y)),right:Math.min(W,Math.ceil(b.right)),bottom:Math.min(H,Math.ceil(b.bottom))}));}
+let wmCache=null;
 function wmRegion(){
  if(!$('wmEnabled').checked||!v.videoWidth||v.readyState<2)return null;
- if($('wmMode').value==='manual'){let w=+$('wmW').value/100,h=+$('wmH').value/100;return {x:Math.min(1-w,+$('wmX').value/100),y:Math.min(1-h,+$('wmY').value/100),w,h};}
- wmSample ||= document.createElement('canvas');let W=180,H=Math.max(64,Math.min(260,Math.round(W*v.videoHeight/v.videoWidth)));wmSample.width=W;wmSample.height=H;
- let sc=wmSample.getContext('2d',{willReadFrequently:true});sc.drawImage(v,0,0,W,H);let d=sc.getImageData(0,0,W,H).data,best=null;
- for(const x of [.02,.72])for(const y of [.03,.78]){
- let x0=Math.floor(x*W),y0=Math.floor(y*H),x1=Math.min(W-2,Math.floor((x+.26)*W)),y1=Math.min(H-2,Math.floor((y+.18)*H));
- let n=0,minX=W,minY=H,maxX=0,maxY=0,accent=0;
- for(let j=Math.max(2,y0);j<y1;j++)for(let i=Math.max(2,x0);i<x1;i++){
- let p=(j*W+i)*4,r=d[p],g=d[p+1],b=d[p+2];if(!wmIsMarkPixel(r,g,b))continue;
- let edge=[-1,1,-W,W].some(off=>{let q=p+off*4;return (Math.abs(r-d[q])+Math.abs(g-d[q+1])+Math.abs(b-d[q+2]))/3>42});if(!edge)continue;
- n++;if(Math.max(r,g,b)-Math.min(r,g,b)>75)accent++;minX=Math.min(minX,i);maxX=Math.max(maxX,i);minY=Math.min(minY,j);maxY=Math.max(maxY,j);}
- let bw=maxX-minX+1,bh=maxY-minY+1,fill=n/Math.max(1,bw*bh);if(n<10||accent<2||bw<10||bh<8||fill<.06)continue;
- let l=Math.max(x0,minX-3),t=Math.max(y0,minY-3),rr=Math.min(x1,maxX+4),bb=Math.min(y1,maxY+4),score=n+accent*2;if(!best||score>best.score)best={score,x:l/W,y:t/H,w:(rr-l)/W,h:(bb-t)/H};
- }return best;
+ if($('wmMode').value==='manual'){let w=+$('wmW').value/100,h=+$('wmH').value/100,x=Math.min(1-w,+$('wmX').value/100),y=Math.min(1-h,+$('wmY').value/100);return [{x,y,right:x+w,bottom:y+h}];}
+ if(wmCache&&wmCache.src===v.currentSrc&&wmCache.time===v.currentTime)return wmCache.boxes;
+ wmSample ||= document.createElement('canvas');let scale=288/Math.max(v.videoWidth,v.videoHeight),W=Math.round(v.videoWidth*scale),H=Math.round(v.videoHeight*scale);wmSample.width=W;wmSample.height=H;
+ let sc=wmSample.getContext('2d',{willReadFrequently:true});sc.drawImage(v,0,0,W,H);let r=detectMark(sc.getImageData(0,0,W,H).data,W,H);
+ let boxes=r?markMask(r,W,H).map(b=>({x:b.x/W,y:b.y/H,right:b.right/W,bottom:b.bottom/H})):null;
+ wmCache={src:v.currentSrc,time:v.currentTime,boxes};return boxes;
 }
 function wmClean(ctx,W,H,g){
- let r=wmRegion();if(!r)return false;
- let x=Math.max(0,Math.floor((r.x*v.videoWidth-g.sx)/g.sw*W)),y=Math.max(0,Math.floor((r.y*v.videoHeight-g.sy)/g.sh*H)),right=Math.min(W,Math.ceil(((r.x+r.w)*v.videoWidth-g.sx)/g.sw*W)),bottom=Math.min(H,Math.ceil(((r.y+r.h)*v.videoHeight-g.sy)/g.sh*H));if(right-x<2||bottom-y<2)return false;
- const l=Math.max(0,x-6),t=Math.max(0,y-6),rw=Math.min(W,right+6)-l,rh=Math.min(H,bottom+6)-t,im=ctx.getImageData(l,t,rw,rh),d=im.data,n=rw*rh;
- const mask=new Uint8Array(n),seed=new Uint8Array(n),dist=new Uint16Array(n),queue=new Int32Array(n);dist.fill(65535);
- // Reject broad flat background: retain high contrast mark pixels and their narrow halo.
- for(let j=Math.max(1,y-t);j<Math.min(rh-1,bottom-t);j++)for(let i=Math.max(1,x-l);i<Math.min(rw-1,right-l);i++){
- let p=(j*rw+i)*4;if(!wmIsMarkPixel(d[p],d[p+1],d[p+2]))continue;
- let edge=0;for(let off of [-1,1,-rw,rw]){let q=p+off*4;edge=Math.max(edge,(Math.abs(d[p]-d[q])+Math.abs(d[p+1]-d[q+1])+Math.abs(d[p+2]-d[q+2]))/3);}if(edge>25)seed[j*rw+i]=1;
- }
- const radius=Math.max(1,Math.min(3,Math.round(W/400)));
- let count=0;for(let j=y-t;j<bottom-t;j++)for(let i=x-l;i<right-l;i++)if(seed[j*rw+i])for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){let xx=i+dx,yy=j+dy;if(xx<x-l||xx>=right-l||yy<y-t||yy>=bottom-t||dx*dx+dy*dy>radius*radius+1)continue;let k=yy*rw+xx;if(!mask[k]){mask[k]=1;count++;}}
- if(!count||count>(right-x)*(bottom-y)*.65)return false;
- // Inward front propagation with isotropic local weights, instead of long horizontal/vertical rays.
- let head=0,tail=0;for(let k=0;k<n;k++)if(!mask[k]){dist[k]=0;queue[tail++]=k;}
- const dirs=[[-1,0],[1,0],[0,-1],[0,1]];
- while(head<tail){let k=queue[head++],i=k%rw,j=Math.floor(k/rw);for(const [dx,dy] of dirs){let xx=i+dx,yy=j+dy;if(xx<0||yy<0||xx>=rw||yy>=rh)continue;let q=yy*rw+xx;if(dist[q]!==65535)continue;dist[q]=dist[k]+1;queue[tail++]=q;}}
- for(let z=0;z<tail;z++){let k=queue[z];if(!mask[k])continue;let i=k%rw,j=Math.floor(k/rw),sum=[0,0,0],total=0;
- for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){let xx=i+dx,yy=j+dy;if(xx<0||yy<0||xx>=rw||yy>=rh||(!dx&&!dy))continue;let q=yy*rw+xx;if(dist[q]>=dist[k])continue;let w=1/(dx*dx+dy*dy);for(let c=0;c<3;c++)sum[c]+=d[q*4+c]*w;total+=w;}
- if(total)for(let c=0;c<3;c++)d[k*4+c]=sum[c]/total;
- }
- // Relax only reconstructed pixels; original surroundings remain untouched.
- for(let pass=0;pass<4;pass++){let prev=d.slice();for(let z=0;z<tail;z++){let k=queue[z];if(!mask[k])continue;let i=k%rw,j=Math.floor(k/rw);for(let c=0;c<3;c++){let sum=0,w=0;for(const [dx,dy] of dirs){let xx=i+dx,yy=j+dy;if(xx<0||yy<0||xx>=rw||yy>=rh)continue;sum+=prev[(yy*rw+xx)*4+c];w++;}if(w)d[k*4+c]=sum/w;}}}
- ctx.putImageData(im,l,t);return true;
+ let regions=wmRegion();if(!regions)return false;let boxes=regions.map(r=>({x:Math.max(0,Math.floor((r.x*v.videoWidth-g.sx)/g.sw*W)),y:Math.max(0,Math.floor((r.y*v.videoHeight-g.sy)/g.sh*H)),right:Math.min(W,Math.ceil((r.right*v.videoWidth-g.sx)/g.sw*W)),bottom:Math.min(H,Math.ceil((r.bottom*v.videoHeight-g.sy)/g.sh*H))})).filter(b=>b.right>b.x&&b.bottom>b.y);if(!boxes.length)return false;
+ let x=Math.min(...boxes.map(b=>b.x)),y=Math.min(...boxes.map(b=>b.y)),right=Math.max(...boxes.map(b=>b.right)),bottom=Math.max(...boxes.map(b=>b.bottom)),pad=6,l=Math.max(0,x-pad),t=Math.max(0,y-pad),rw=Math.min(W,right+pad)-l,rh=Math.min(H,bottom+pad)-t,n=rw*rh,im=ctx.getImageData(l,t,rw,rh);
+ const d=new Float32Array(n*3),mask=new Uint8Array(n),dist=new Uint16Array(n),queue=new Int32Array(n);dist.fill(65535);for(let j=0;j<rh;j++)for(let i=0;i<rw;i++){let p=(j*rw+i)*4,k=(j*rw+i)*3;for(let c=0;c<3;c++)d[k+c]=im.data[p+c];if(boxes.some(b=>i+l>=b.x&&i+l<b.right&&j+t>=b.y&&j+t<b.bottom))mask[j*rw+i]=1;}
+ let head=0,tail=0;for(let k=0;k<n;k++)if(!mask[k]){dist[k]=0;queue[tail++]=k;}const dirs=[[-1,0],[1,0],[0,-1],[0,1]];while(head<tail){let k=queue[head++],i=k%rw,j=Math.floor(k/rw);for(const [dx,dy] of dirs){let xx=i+dx,yy=j+dy;if(xx<0||yy<0||xx>=rw||yy>=rh)continue;let q=yy*rw+xx;if(dist[q]!==65535)continue;dist[q]=dist[k]+1;queue[tail++]=q;}}
+ for(let z=0;z<tail;z++){let k=queue[z];if(!mask[k])continue;let i=k%rw,j=Math.floor(k/rw),sum=[0,0,0],total=0;for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){let xx=i+dx,yy=j+dy;if(xx<0||yy<0||xx>=rw||yy>=rh||(!dx&&!dy))continue;let q=yy*rw+xx;if(dist[q]>=dist[k])continue;let w=1/(dx*dx+dy*dy);for(let c=0;c<3;c++)sum[c]+=d[q*3+c]*w;total+=w;}if(total)for(let c=0;c<3;c++)d[k*3+c]=sum[c]/total;}
+ for(let k=0;k<n;k++)if(mask[k])for(let c=0;c<3;c++)im.data[k*4+c]=Math.round(d[k*3+c]);ctx.putImageData(im,l,t);return true;
 }
-function wmRefresh(){let c=$('wmPreview'),enabled=$('wmEnabled').checked;show('wmOptions',enabled);show('wmManual',enabled&&$('wmMode').value==='manual');let active=enabled&&!$('wmOriginal').checked&&source&&v.readyState>=2&&!busy;show('wmPreview',!!active);if(!active)return;let box=$('viewbox'),w=Math.max(2,Math.round(box.clientWidth)),h=Math.max(2,Math.round(box.clientHeight));if(c.width!==w)c.width=w;if(c.height!==h)c.height=h;let ctx=c.getContext('2d',{willReadFrequently:true}),g=cropGeometry(w/h);ctx.filter=effectFilter();ctx.drawImage(v,g.sx,g.sy,g.sw,g.sh,0,0,w,h);ctx.filter='none';let found=wmClean(ctx,w,h,g);$('wmInfo').textContent=found?'Область обработана. Проверьте предпросмотр.':'Знак не найден или область слишком неоднозначна. Кадр оставлен без изменений.';}
+function wmRefresh(){let c=$('wmPreview'),enabled=$('wmEnabled').checked;show('wmOptions',enabled);show('wmManual',enabled&&$('wmMode').value==='manual');let active=enabled&&!$('wmOriginal').checked&&source&&v.readyState>=2&&!busy;show('wmPreview',!!active);if(!active)return;let box=$('viewbox'),w=Math.max(2,Math.round(box.clientWidth)),h=Math.max(2,Math.round(box.clientHeight));if(c.width!==w)c.width=w;if(c.height!==h)c.height=h;let ctx=c.getContext('2d',{willReadFrequently:true}),g=cropGeometry(w/h);ctx.filter=effectFilter();ctx.drawImage(v,g.sx,g.sy,g.sw,g.sh,0,0,w,h);ctx.filter='none';let found=wmClean(ctx,w,h,g);$('wmInfo').textContent=found?'Знак найден по форме. Проверьте восстановление фона.':'Знак не найден или область слишком неоднозначна. Кадр оставлен без изменений.';}
 for(const id of ['wmEnabled','wmMode','wmX','wmY','wmW','wmH','wmOriginal'])$(id).addEventListener('input',()=>{wmRefresh();if(id!=='wmOriginal'){show('download',false);show('resultPreview',false);}});
 for(const event of ['seeked','loadeddata','pause'])v.addEventListener(event,wmRefresh);
 window.addEventListener('resize',wmRefresh);
