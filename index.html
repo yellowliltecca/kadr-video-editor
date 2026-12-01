@@ -1,0 +1,2620 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Кадр — видеоредактор</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #edf3f9;
+        color: #142235;
+        font:
+          14px -apple-system,
+          BlinkMacSystemFont,
+          Segoe UI,
+          sans-serif;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+        border: 0;
+        color: inherit;
+      }
+      header {
+        height: 64px;
+        background: #fff;
+        border-bottom: 1px solid #dfe7ef;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 28px;
+      }
+      .brand {
+        font-size: 25px;
+        letter-spacing: -1px;
+      }
+      .brand i {
+        display: inline-block;
+        width: 21px;
+        height: 21px;
+        background: linear-gradient(135deg, #1685e8 50%, #dceeff 50%);
+        border-radius: 4px;
+        vertical-align: -2px;
+        margin-right: 8px;
+      }
+      .tag {
+        background: #e8f4ff;
+        color: #1683dc;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+      .privacy {
+        margin-left: auto;
+        color: #64758a;
+        font-size: 12px;
+      }
+      main {
+        max-width: 1800px;
+        margin: auto;
+        padding: 24px 28px;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 220px minmax(0, 1fr) 380px;
+        gap: 18px;
+        align-items: start;
+      }
+      .panel {
+        background: #fff;
+        border: 1px solid #dfe7ef;
+        border-radius: 16px;
+        padding: 18px;
+        min-width: 0;
+      }
+      .side,
+      .exportpanel {
+        position: sticky;
+        top: 18px;
+      }
+      .tools {
+        display: grid;
+        gap: 7px;
+        margin-top: 12px;
+      }
+      .tool {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-align: left;
+        background: transparent;
+        padding: 14px 10px;
+        border-radius: 10px;
+      }
+      .tool.active {
+        background: #e6f2fd;
+        color: #0876cf;
+      }
+      .tool svg {
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .tool small {
+        display: block;
+        margin-top: 4px;
+      }
+      small,
+      .muted {
+        color: #718096;
+      }
+      h1 {
+        font-size: 30px;
+        letter-spacing: -1px;
+        margin: 0 0 5px;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 0;
+      }
+      p {
+        line-height: 1.5;
+      }
+      .intro {
+        margin: 0 0 18px;
+      }
+      .line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .secondary,
+      .primary {
+        border-radius: 10px;
+        padding: 12px 15px;
+        font-weight: 600;
+      }
+      .secondary {
+        background: #edf5fc;
+        color: #167ac8;
+      }
+      .primary {
+        background: #1685e8;
+        color: #fff;
+        width: 100%;
+      }
+      .primary:disabled {
+        opacity: 0.5;
+      }
+      .stage {
+        background: #202b39;
+        border-radius: 12px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+        position: relative;
+        margin: 16px auto 12px;
+        padding: 12px;
+        width: fit-content;
+        max-width: 100%;
+        max-height: min(72vh, 620px);
+        min-height: 220px;
+        transition: all 0.2s ease;
+      }
+      .stage.is-empty {
+        width: 100%;
+        min-height: clamp(280px, 49vh, 540px);
+        background: #f1f6fb;
+        border: 2px dashed #cbdceb;
+      }
+      .empty {
+        text-align: center;
+        padding: 20px;
+        max-width: 330px;
+      }
+      .empty .symbol {
+        font-size: 40px;
+        color: #1685e8;
+      }
+      .stage video {
+        display: block;
+        width: auto;
+        height: auto;
+        max-width: min(100%, var(--preview-max-width, 100%));
+        max-height: min(68vh, 540px);
+        object-fit: contain;
+        min-height: 0;
+        background: #000;
+        border-radius: 10px;
+      }
+      .stage video.circle {
+        width: auto;
+        height: min(60vh, 420px);
+        aspect-ratio: 1;
+        object-fit: cover;
+        border-radius: 50%;
+      }
+      .stage video.square {
+        width: auto;
+        height: min(60vh, 420px);
+        aspect-ratio: 1;
+        object-fit: cover;
+      }
+      .hidden {
+        display: none !important;
+      }
+      .settings {
+        display: grid;
+        gap: 16px;
+      }
+      .settings-main {
+        display: grid;
+        gap: 16px;
+      }
+      .timeline {
+        position: relative;
+        padding: 0 8px;
+        touch-action: none;
+      }
+      .ruler {
+        display: flex;
+        justify-content: space-between;
+        color: #718096;
+        font-size: 11px;
+        margin-bottom: 8px;
+      }
+      .strip {
+        height: var(--strip-height, 64px);
+        position: relative;
+        background: #dce7f1;
+        border-radius: 8px;
+        overflow: visible;
+        transition: height 0.2s ease;
+      }
+      .frames {
+        display: flex;
+        overflow: hidden;
+        height: 100%;
+        border-radius: 8px;
+      }
+      .frames img {
+        width: 12.5%;
+        object-fit: contain;
+        min-width: 0;
+        background: #152537;
+      }
+      .selection {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border: 3px solid #1685e8;
+        border-radius: 7px;
+        box-shadow: 0 0 0 0 #1685e8;
+        pointer-events: none;
+      }
+      .shade {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        background: #f0f5faad;
+        pointer-events: none;
+      }
+      .handle {
+        position: absolute;
+        top: -3px;
+        bottom: -3px;
+        width: 19px;
+        background: #1685e8;
+        color: white;
+        border-radius: 6px;
+        touch-action: none;
+        transform: translateX(-50%);
+        cursor: ew-resize;
+        z-index: 3;
+        font-weight: bold;
+        padding: 0;
+      }
+      .playhead {
+        position: absolute;
+        top: -7px;
+        bottom: -7px;
+        width: 2px;
+        background: white;
+        box-shadow: 0 0 0 1px #1685e8;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .times {
+        display: flex;
+        gap: 12px;
+        align-items: end;
+        flex-wrap: wrap;
+      }
+      .times label {
+        display: grid;
+        gap: 5px;
+        font-size: 12px;
+        color: #718096;
+      }
+      .times input {
+        width: 100px;
+      }
+      .times .length {
+        margin-left: auto;
+        font-size: 13px;
+      }
+      .speedbox {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        background: #f5f8fb;
+        border: 1px solid #e0e8ef;
+        border-radius: 11px;
+        padding: 12px;
+        flex-wrap: wrap;
+      }
+      .speeds {
+        display: flex;
+        gap: 3px;
+        flex-wrap: wrap;
+      }
+      .speeds button {
+        padding: 9px 12px;
+        border-radius: 7px;
+        background: #e8eef5;
+      }
+      .speeds button.active {
+        background: #d6eaff;
+        color: #0876cf;
+        font-weight: 700;
+      }
+      input[type="number"],
+      select {
+        border: 1px solid #dce4ec;
+        border-radius: 8px;
+        padding: 10px;
+        background: white;
+        color: inherit;
+      }
+      input[type="range"],
+      input[type="checkbox"],
+      progress {
+        accent-color: #1685e8;
+      }
+      input[type="range"],
+      progress {
+        width: 100%;
+      }
+      .exportpanel h2 {
+        margin-bottom: 8px;
+      }
+      .exportpanel > .muted {
+        margin: 0 0 14px;
+      }
+      .exportpanel {
+        display: grid;
+        gap: 14px;
+        align-self: start;
+        max-height: calc(100vh - 36px);
+        overflow: auto;
+      }
+      .exportpanel .setting {
+        padding: 14px 0;
+        border-top: 1px solid #edf1f5;
+        display: grid;
+        gap: 8px;
+      }
+      .exportpanel .setting:first-of-type {
+        border-top: 0;
+        padding-top: 0;
+      }
+      .exportpanel select {
+        width: 100%;
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 4px;
+      }
+      .rightExtras {
+        display: grid;
+        gap: 12px;
+      }
+      .rightExtras .groupHeader,
+      .speedPanel .groupHeader {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .rightExtras label {
+        display: grid;
+        gap: 5px;
+        font-size: 13px;
+      }
+      .sliderRow {
+        display: grid;
+        gap: 5px;
+      }
+      .sliderRow span {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .frameRow {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .loopRow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-top: 4px;
+      }
+      .frameRow .secondary {
+        width: 100%;
+      }
+      .speedPanel {
+        display: grid;
+        gap: 10px;
+      }
+      .speedPanel .speeds {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .speedPanel .speeds button {
+        width: 100%;
+        padding: 10px 0;
+      }
+      .exportpanel .secondary {
+        white-space: normal;
+      }
+      .actions .secondary {
+        white-space: nowrap;
+      }
+      a {
+        color: #0876cf;
+      }
+      footer {
+        text-align: center;
+        color: #718096;
+        font-size: 12px;
+        padding: 20px;
+      }
+      #download {
+        display: block;
+        background: #e5f3ff;
+        padding: 12px;
+        border-radius: 8px;
+        text-align: center;
+        text-decoration: none;
+      }
+      @media (max-width: 1220px) {
+        .layout {
+          grid-template-columns: 190px minmax(0, 1fr) 340px;
+        }
+      }
+      @media (max-width: 1100px) {
+        .layout {
+          grid-template-columns: 180px minmax(0, 1fr);
+        }
+        .exportpanel {
+          grid-column: 2;
+          position: static;
+          max-height: none;
+          overflow: visible;
+        }
+        .side {
+          grid-row: span 2;
+        }
+      }
+      @media (max-width: 700px) {
+        header {
+          padding: 0 14px;
+          height: 56px;
+        }
+        .privacy {
+          display: none;
+        }
+        main {
+          padding: 12px;
+        }
+        .layout {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .panel,
+        .workspace {
+          width: 100%;
+          padding: 12px;
+        }
+        .workspace {
+          padding: 0;
+        }
+        .side {
+          position: static;
+        }
+        .tools {
+          display: flex;
+          overflow: auto;
+          gap: 5px;
+          margin: 0;
+        }
+        .tool {
+          flex: 0 0 auto;
+          padding: 10px;
+          gap: 6px;
+        }
+        .tool small,
+        .side > small,
+        .side > p {
+          display: none;
+        }
+        .tool svg {
+          width: 19px;
+          height: 19px;
+        }
+        h1 {
+          font-size: 25px;
+        }
+        .intro {
+          margin: 0 0 12px;
+        }
+        .stage {
+          padding: 8px;
+          min-height: 200px;
+          max-height: 54vh;
+        }
+        .stage.is-empty {
+          min-height: clamp(250px, 43vh, 400px);
+        }
+        .stage video {
+          max-height: 50vh;
+          max-width: 100%;
+        }
+        .exportpanel {
+          position: static;
+          max-height: none;
+          overflow: visible;
+        }
+        .times .length {
+          margin-left: 0;
+        }
+        .times input {
+          width: 85px;
+        }
+        .strip {
+          height: var(--strip-height, 54px);
+        }
+        .handle {
+          width: 24px;
+        }
+        .ruler {
+          font-size: 10px;
+        }
+        .speedPanel .speeds {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .frameRow {
+          grid-template-columns: 1fr;
+        }
+        .speeds button {
+          padding: 9px 10px;
+        }
+      }
+      .extras {
+        display: grid;
+        gap: 12px;
+        padding: 12px;
+        background: var(--field, #f5f8fb);
+        border-radius: 12px;
+      }
+      .extras label {
+        display: grid;
+        gap: 4px;
+      }
+      .extras input[type="text"] {
+        padding: 10px;
+        border: 1px solid #dce4ec;
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+      }
+      .dark {
+        background: #121c29;
+        color: #e7eff8;
+        --field: #263649;
+      }
+      .dark header,
+      .dark .panel {
+        background: #1b2939;
+        border-color: #34475b;
+      }
+      .dark .speedbox,
+      .dark .secondary,
+      .dark select,
+      .dark input[type="number"] {
+        background: #263649;
+        color: #e7eff8;
+        border-color: #34475b;
+      }
+      .dark .tool.active {
+        background: #24476a;
+        color: #8bc9ff;
+      }
+      .previewtext {
+        position: absolute;
+        bottom: 15%;
+        left: 5%;
+        right: 5%;
+        text-align: center;
+        color: white;
+        font-weight: 700;
+        font-size: clamp(16px, 3vw, 34px);
+        text-shadow: 0 2px 5px black;
+        pointer-events: none;
+      }
+      .resultvideo {
+        width: 100%;
+        max-height: 240px;
+        background: #172332;
+        border-radius: 10px;
+      }
+      .stage video {
+        flex-shrink: 1;
+        min-width: 0;
+      }
+      .stage {
+        transition: none;
+      }
+      .viewbox {
+        position: relative;
+        overflow: hidden;
+        background: #101923;
+        flex: none;
+        border-radius: 8px;
+      }
+      .stage {
+        min-height: 0;
+        padding: 8px;
+        max-height: none;
+        overflow: visible;
+      }
+      .stage.is-empty {
+        min-height: 280px;
+      }
+      .stage .viewbox video {
+        position: absolute;
+        display: block;
+        max-width: none;
+        max-height: none;
+        min-width: 0;
+        width: auto;
+        height: auto;
+        object-fit: fill;
+        border-radius: 0;
+        transform: none;
+      }
+      .viewbox.round {
+        border-radius: 50%;
+      }
+      .previewtext {
+        font-size: var(--caption-size, 20px);
+        bottom: 15%;
+        transform: translateY(50%);
+        line-height: 1;
+        text-shadow: 0 1px 3px #000;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .transport {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .transport small {
+        margin-left: auto;
+      }
+      .transport .secondary {
+        padding: 7px 12px;
+      }
+      .rightExtras input[type="text"] {
+        min-width: 0;
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #dce4ec;
+        border-radius: 8px;
+        background: transparent;
+        color: inherit;
+      }
+      dialog {
+        border: 1px solid #dfe7ef;
+        border-radius: 20px;
+        padding: 22px;
+        width: min(440px, calc(100vw - 28px));
+        max-height: 85dvh;
+        overflow: auto;
+        background: white;
+        color: #142235;
+        box-shadow: 0 20px 70px #0003;
+      }
+      dialog::backdrop {
+        background: #14223580;
+        backdrop-filter: blur(4px);
+      }
+      .modalHead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      .modalHead h2 {
+        margin-top: 5px;
+      }
+      .modalBody {
+        display: grid;
+        gap: 12px;
+      }
+      .modalBody p {
+        margin: 0;
+      }
+      .exportSteps {
+        font-size: 12px;
+        color: #718096;
+        padding: 10px;
+        background: #edf5fc;
+        border-radius: 8px;
+      }
+      .modalBody progress {
+        height: 12px;
+      }
+      .modalBody #download {
+        background: #1685e8;
+        color: white;
+        font-weight: 700;
+        padding: 14px;
+      }
+      .dark dialog {
+        background: #1b2939;
+        color: #e7eff8;
+        border-color: #34475b;
+      }
+      .dark .exportSteps {
+        background: #263649;
+        color: #e7eff8;
+      }
+      .modalBody #cancel {
+        order: 10;
+      }
+      .modalBody #resultPreview {
+        max-height: 190px;
+      }
+      .modalBody #checks {
+        font-size: 12px;
+      }
+      .modalBody #status {
+        min-height: 20px;
+      }
+      .topActions {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: #fff;
+        padding: 6px 0 12px;
+        margin: 0;
+      }
+      .dark .topActions {
+        background: #1b2939;
+      }
+      .viewbox {
+        touch-action: none;
+        cursor: grab;
+      }
+      .viewbox.dragging {
+        cursor: grabbing;
+      }
+      .resultvideo.circleResult {
+        aspect-ratio: 1;
+        width: auto;
+        height: 180px;
+        max-width: 100%;
+        border-radius: 50%;
+        justify-self: center;
+        object-fit: cover;
+      }
+      .modalBody #download {
+        margin: 0 0 4px;
+      }
+      .exportTop {
+        display: grid;
+        gap: 10px;
+        background: inherit;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        padding: 6px 0 12px;
+        border-bottom: 1px solid #dfe7ef;
+      }
+      .formatTop {
+        display: grid;
+        gap: 6px;
+      }
+      .formatTop label {
+        font-weight: 600;
+      }
+      .formatTop small {
+        line-height: 1.35;
+      }
+      .exportTop .topActions {
+        position: static;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      .formatTop select:disabled {
+        opacity: 0.85;
+      }
+      @media (max-width: 1100px) {
+        .exportTop {
+          position: static;
+        }
+      }
+      :focus-visible {
+        outline: 3px solid #1977c6;
+        outline-offset: 3px;
+      }
+      small,
+      .muted,
+      .ruler,
+      .times label,
+      footer {
+        color: #53677e;
+      }
+      #playTime,
+      .times,
+      .ruler {
+        font-variant-numeric: tabular-nums;
+      }
+      .dark small,
+      .dark .muted,
+      .dark .ruler,
+      .dark .times label,
+      .dark footer {
+        color: #b6c8da;
+      }
+      .dark .stage.is-empty,
+      .dark .speeds button,
+      .dark #circleBot {
+        background: #263649;
+        color: #e7eff8;
+        border-color: #53677e;
+      }
+      .dark .speeds button.active {
+        background: #285581;
+        color: #fff;
+      }
+      .dark a {
+        color: #9ed1ff;
+      }
+      .primary,
+      .modalBody #download {
+        background: #086ac1;
+      }
+      .stage .viewbox video {
+        aspect-ratio: auto;
+      }
+      .rightExtras .loopRow {
+        display: flex;
+      }
+      .timeline {
+        touch-action: pan-y;
+      }
+      @media (max-width: 700px) {
+        header {
+          padding-inline: max(14px, env(safe-area-inset-left))
+            max(14px, env(safe-area-inset-right));
+        }
+        main {
+          padding: 12px max(10px, env(safe-area-inset-right))
+            max(20px, env(safe-area-inset-bottom))
+            max(10px, env(safe-area-inset-left));
+        }
+        .side {
+          padding: 6px;
+        }
+        .tools {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 3px;
+        }
+        .tool {
+          justify-content: center;
+          flex-direction: column;
+          gap: 4px;
+          padding: 7px 2px;
+          font-size: 12px;
+          min-height: 50px;
+        }
+        .stage.is-empty {
+          min-height: 174px;
+        }
+        .empty {
+          padding: 14px;
+        }
+        .transport {
+          flex-wrap: wrap;
+        }
+        .transport small {
+          display: none;
+        }
+        .times {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        .times input {
+          width: 100%;
+          min-width: 0;
+        }
+        .times .length {
+          grid-column: 1/-1;
+        }
+        .length br {
+          display: none;
+        }
+        .length b {
+          margin-left: 8px;
+        }
+        button,
+        select,
+        input[type="number"],
+        input[type="text"] {
+          min-height: 44px;
+        }
+        input[type="number"],
+        input[type="text"],
+        select {
+          font-size: 16px;
+        }
+        input[type="range"] {
+          min-height: 32px;
+          margin: 0;
+        }
+        .handle {
+          width: 28px;
+        }
+        .handle::after {
+          content: "";
+          position: absolute;
+          inset: 0 -8px;
+        }
+        .timeline {
+          padding-inline: 15px;
+        }
+        .frameRow {
+          grid-template-columns: 1fr 1fr;
+        }
+        .exportpanel {
+          gap: 10px;
+        }
+        .stage,
+        .workspace,
+        .transport,
+        .settings {
+          min-width: 0;
+        }
+        dialog {
+          max-height: calc(100dvh - 24px);
+          padding: 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b class="brand"><i></i>Кадр</b><span class="tag">0.16</span
+      ><button id="theme" class="secondary" style="margin-left: auto">
+        Тема</button
+      ><span class="privacy" style="margin-left: 0"
+        >Локальная обработка · Без загрузки на сервер</span
+      >
+    </header>
+    <main>
+      <div class="layout">
+        <aside class="panel side" aria-label="Инструменты">
+          <small>ИНСТРУМЕНТЫ</small>
+          <div class="tools" id="tools">
+            <button class="tool active" aria-pressed="true" data-mode="trim">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="6" cy="6" r="3" />
+                <circle cx="6" cy="18" r="3" />
+                <path d="M8 8l12 12M8 16L20 4" />
+              </svg>
+              <div><b>Обрезать</b><small>Нужный фрагмент</small></div></button
+            ><button class="tool" aria-pressed="false" data-mode="compress">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v16m-6-6 6 6 6-6" />
+              </svg>
+              <div><b>Сжать видео</b><small>Меньше размер</small></div></button
+            ><button class="tool" aria-pressed="false" data-mode="circle">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+              </svg>
+              <div><b>Кружочек</b><small>Квадратное видео</small></div></button
+            ><button class="tool" aria-pressed="false" data-mode="gif">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="3" />
+                <path d="M7 9H5v6h3v-3H7m4-3v6m4 0V9h5m-5 3h4" />
+              </svg>
+              <div><b>GIF</b><small>Анимация без звука</small></div></button
+            ><button class="tool" aria-pressed="false" data-mode="sticker">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 3h13l4 4v10l-4 4H4zM17 3v5h4" />
+              </svg>
+              <div><b>Видеостикер</b><small>WebM · VP9</small></div></button
+            ><button class="tool" aria-pressed="false" data-mode="emoji">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M8 14q4 5 8 0M9 9h.01M15 9h.01" />
+              </svg>
+              <div><b>Видеоэмодзи</b><small>100 × 100 · VP9</small></div>
+            </button>
+          </div>
+          <p class="muted">Файлы остаются на вашем устройстве.</p>
+        </aside>
+        <div class="workspace">
+          <h1>Видеоредактор</h1>
+          <p class="muted intro">
+            Подготовьте видео для Telegram прямо в браузере.
+          </p>
+          <section class="panel">
+            <div class="line">
+              <div>
+                <h2 id="heading">Обрезка видео</h2>
+                <small>Выберите фрагмент и настройте скорость.</small>
+              </div>
+              <button class="secondary hidden" id="replace">Другой файл</button>
+            </div>
+            <input id="file" type="file" accept="video/*" hidden />
+            <div class="stage is-empty" id="stage">
+              <div class="empty" id="empty">
+                <h2>Выберите видео</h2>
+                <p class="muted">Перетащите файл или откройте с устройства.</p>
+                <button class="primary" id="choose">Выбрать видео</button>
+              </div>
+              <div id="viewbox" class="viewbox hidden">
+                <video
+                  id="video"
+                  class="hidden"
+                  playsinline
+                  preload="metadata"
+                ></video>
+                <div id="overlay" class="previewtext"></div>
+              </div>
+            </div>
+            <div class="settings hidden" id="settings">
+              <div class="transport">
+                <button
+                  id="playToggle"
+                  class="secondary"
+                  aria-label="Воспроизвести"
+                >
+                  ▶</button
+                ><span id="playTime">0:00 / 0:00</span
+                ><button id="muteToggle" class="secondary">Звук</button
+                ><small>Предпросмотр результата</small>
+              </div>
+              <div class="line">
+                <small id="meta"></small><small id="duration"></small>
+              </div>
+              <div class="timeline">
+                <div class="ruler" id="ruler"></div>
+                <div class="strip" id="strip">
+                  <div class="frames" id="frames"></div>
+                  <div class="shade" id="shadeL"></div>
+                  <div class="shade" id="shadeR"></div>
+                  <div class="selection" id="selection"></div>
+                  <div class="playhead" id="playhead"></div>
+                  <button
+                    class="handle"
+                    id="left"
+                    aria-label="Начало фрагмента"
+                  >
+                    Ⅱ</button
+                  ><button
+                    class="handle"
+                    id="right"
+                    aria-label="Конец фрагмента"
+                  >
+                    Ⅱ
+                  </button>
+                </div>
+              </div>
+              <input
+                id="seek"
+                type="range"
+                min="0"
+                step="0.01"
+                value="0"
+                aria-label="Позиция видео"
+              />
+              <div class="times">
+                <label
+                  >Начало, сек<input
+                    id="start"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value="0" /></label
+                ><label
+                  >Конец, сек<input id="end" type="number" min="0" step="0.01"
+                /></label>
+                <div class="length">
+                  <small>Длительность результата</small><br /><b id="length"
+                    >0:00</b
+                  >
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+        <aside class="panel exportpanel">
+          <h2>Настройки и экспорт</h2>
+          <div class="exportTop">
+            <div class="formatTop">
+              <label for="format">Формат результата</label
+              ><select id="format">
+                <option value="auto">Автоматически</option>
+                <option value="mp4">MP4</option>
+                <option value="webm">WebM</option>
+                <option value="gif" disabled hidden>GIF</option></select
+              ><small id="hint"></small>
+            </div>
+            <div class="actions topActions">
+              <button class="primary" id="export" disabled>Скачать видео</button
+              ><button class="secondary" id="reset">Сбросить</button>
+            </div>
+            <div
+              id="circleHelp"
+              class="hidden"
+              style="
+                padding: 12px;
+                margin-top: 8px;
+                border: 1px solid #90b8d9;
+                border-radius: 10px;
+                font-size: 13px;
+                line-height: 1.5;
+              "
+            >
+              <b>Как отправить настоящим кружочком</b>
+              <p>
+                На Windows скачайте MP4 и откройте «Кружок в Избранное.cmd» из комплекта Кадра. Выберите файл и подтвердите отправку в свой Telegram. Если используете личного бота, отправьте ему MP4 как файл.
+              </p>
+              <p><a href="./Kadr-0.16.zip" download>Скачать комплект для Windows (.zip)</a></p><label for="circleBot">Имя вашего бота (необязательно)</label
+              ><input
+                id="circleBot"
+                placeholder="my_video_bot"
+                style="
+                  width: 100%;
+                  padding: 8px;
+                  margin: 5px 0;
+                  border: 1px solid #cbdceb;
+                  border-radius: 8px;
+                "
+              /><a
+                id="openCircleBot"
+                class="hidden"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Открыть бота в Telegram</a
+              ><small>Настройка бота — в README архива.</small>
+            </div>
+            <div
+              id="retryDownload"
+              class="hidden"
+              style="font-size: 12px; padding: 8px 0"
+            >
+              <span role="status">Файл готов. </span
+              ><button
+                id="retryButton"
+                class="secondary"
+                style="padding: 7px 10px"
+              >
+                Скачать повторно
+              </button>
+            </div>
+          </div>
+          <div class="setting speedPanel">
+            <div class="groupHeader">
+              <div>
+                <b>Скорость</b><br /><small>Воспроизведение и экспорт</small>
+              </div>
+            </div>
+            <div class="speeds" id="speeds">
+              <button data-speed="0.25" class="">0.25×</button
+              ><button data-speed="0.5" class="">0.5×</button
+              ><button data-speed="1" class="active">1×</button
+              ><button data-speed="1.5" class="">1.5×</button
+              ><button data-speed="2" class="">2×</button
+              ><button data-speed="3" class="">3×</button>
+            </div>
+          </div>
+          <div class="setting rightExtras">
+            <div class="groupHeader">
+              <b>Кадр и эффекты</b
+              ><button id="frameReset" class="secondary">Сбросить</button>
+            </div>
+            <label
+              >Пропорции<select id="ratio">
+                <option value="original">Оригинал</option>
+                <option value="1">1:1</option>
+                <option value="0.5625">9:16</option>
+                <option value="1.7777778">16:9</option>
+                <option value="1.3333333">4:3</option>
+              </select></label
+            ><label class="sliderRow"
+              ><span><span>Масштаб</span><small id="zoomVal">1×</small></span
+              ><input
+                id="zoom"
+                type="range"
+                min="1"
+                max="3"
+                step="0.05"
+                value="1" /></label
+            ><small
+              >Для сдвига увеличьте масштаб или выберите другие
+              пропорции.</small
+            ><label class="sliderRow"
+              ><span
+                ><span>Сдвиг по горизонтали</span
+                ><small id="panXVal">0</small></span
+              ><input
+                id="panX"
+                type="range"
+                min="-1"
+                max="1"
+                step="0.05"
+                value="0" /></label
+            ><label class="sliderRow"
+              ><span
+                ><span>Сдвиг по вертикали</span
+                ><small id="panYVal">0</small></span
+              ><input
+                id="panY"
+                type="range"
+                min="-1"
+                max="1"
+                step="0.05"
+                value="0" /></label
+            ><label class="sliderRow"
+              ><span
+                ><span>Яркость</span><small id="brightVal">100%</small></span
+              ><input
+                id="bright"
+                type="range"
+                min="0.5"
+                max="1.5"
+                step="0.05"
+                value="1" /></label
+            ><label class="sliderRow"
+              ><span
+                ><span>Контраст</span><small id="contrastVal">100%</small></span
+              ><input
+                id="contrast"
+                type="range"
+                min="0.5"
+                max="1.5"
+                step="0.05"
+                value="1" /></label
+            ><label class="sliderRow"
+              ><span
+                ><span>Насыщенность</span><small id="satVal">100%</small></span
+              ><input
+                id="sat"
+                type="range"
+                min="0"
+                max="2"
+                step="0.05"
+                value="1" /></label
+            ><label
+              >Текст на видео<input
+                id="captionText"
+                type="text"
+                maxlength="100"
+                placeholder="Введите надпись"
+            /></label>
+            <div class="frameRow">
+              <button id="prevFrame" class="secondary">−1 кадр (≈)</button
+              ><button id="nextFrame" class="secondary">+1 кадр (≈)</button>
+            </div>
+            <label class="loopRow"
+              ><span>Зациклить предпросмотр</span
+              ><input id="loopPreview" type="checkbox"
+            /></label>
+          </div>
+          <div class="setting" id="qualityLine">
+            <b>Качество</b
+            ><select id="quality" aria-label="Качество видео">
+              <option value="1080">Высокое · 1080p</option>
+              <option value="720" selected>Обычное · 720p</option>
+              <option value="480">Компактное · 480p</option>
+            </select>
+          </div>
+          <label class="setting" id="soundLine"
+            ><span class="line"
+              ><b>Звук</b><input type="checkbox" id="sound" checked /></span
+            ><small>Сохранить звуковую дорожку</small></label
+          >
+          <div class="setting hidden" id="stickerTarget">
+            <b>Умное сжатие</b
+            ><label
+              >Максимальный размер файла<select id="targetKB">
+                <option value="256" selected>256 КБ · максимум Telegram</option>
+                <option value="240">240 КБ</option>
+                <option value="200">200 КБ</option>
+                <option value="150">150 КБ</option>
+              </select></label
+            ><small
+              >VP9 · до 30 FPS. Автоматический подбор битрейта и проверка
+              размера.</small
+            ><progress id="sizeMeter" max="256000" value="0"></progress
+            ><small id="sizeInfo" aria-live="polite"
+              >Размер проверяется после кодирования.</small
+            >
+          </div>
+          <div class="setting">
+            <small>Результат</small><b id="resultInfo">Выберите видео</b>
+          </div>
+        </aside>
+      </div>
+      <footer>Кадр · Независимый редактор, не связан с Telegram.</footer>
+    </main>
+    <dialog id="exportDialog" aria-labelledby="exportTitle">
+      <div class="modalHead">
+        <div><h2 id="exportTitle">Подготовка видео</h2></div>
+        <button id="closeExport" class="secondary" aria-label="Закрыть">
+          ✕
+        </button>
+      </div>
+      <div class="modalBody">
+        <button id="shareResult" class="secondary hidden">
+          Поделиться файлом</button
+        ><a id="download" class="hidden" download>Скачать результат</a>
+        <div class="exportSteps" id="exportSteps">
+          Подготовка → Кодирование → Готово
+        </div>
+        <div class="line">
+          <b id="percent">0%</b><small id="elapsed">0 сек.</small>
+        </div>
+        <button class="secondary hidden" id="cancel">Отменить обработку</button
+        ><progress id="progress" class="hidden" max="100" value="0"></progress>
+        <p id="status" role="status" class="muted"></p>
+        <video
+          id="resultPreview"
+          class="resultvideo hidden"
+          controls
+          playsinline
+        ></video>
+        <p id="checks" class="muted" role="status"></p>
+      </div>
+    </dialog>
+    <script>
+      function isSticker() {
+        return mode === "sticker" || mode === "emoji";
+      }
+      const $ = (id) => document.getElementById(id),
+        v = $("video");
+      let speed = 1,
+        mode = "trim",
+        source = null,
+        out = null,
+        busy = false,
+        stop = false;
+      let shareFile = null;
+      const titles = {
+        trim: "Обрезка видео",
+        compress: "Сжатие видео",
+        circle: "Видеокружочек",
+        gif: "GIF-анимация",
+        sticker: "Видеостикер",
+        emoji: "Видеоэмодзи",
+      };
+      const hints = {
+        emoji: "WebM VP9 · 100 × 100 · до 3 секунд · без звука · до 256 КБ",
+        trim: "Экспорт выбранного фрагмента.",
+        compress:
+          "Уменьшение разрешения и битрейта. Итоговый размер зависит от видео.",
+        circle:
+          "Квадратное MP4 (H.264, 640 × 640), до 60 секунд. Круг виден в предпросмотре. Обычный файл не является нативным видеосообщением Telegram.",
+        gif: "GIF без звука, до 10 секунд.",
+        sticker:
+          "Исходное видео любой длительности. Готовый видеостикер: до 3 секунд, без звука, 512 px. Границы фрагмента автоматически ограничены.",
+      };
+      function show(id, on = true) {
+        $(id).classList.toggle("hidden", !on);
+        if (id === "download" && !on) {
+          shareFile = null;
+          show("shareResult", false);
+          if (out) {
+            $("resultPreview").pause();
+            $("resultPreview").removeAttribute("src");
+            $("resultPreview").load();
+            URL.revokeObjectURL(out);
+            out = null;
+            $("download").removeAttribute("href");
+          }
+          show("resultPreview", false);
+          $("checks").textContent = "";
+          $("retryDownload").classList.add("hidden");
+        }
+      }
+      const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+      function aspectLabel(w, h) {
+        if (!w || !h) return "";
+        let d = gcd(w, h);
+        return w / d + ":" + h / d;
+      }
+      function outputRatio() {
+        return ["circle", "sticker", "emoji"].includes(mode)
+          ? 1
+          : $("ratio").value === "original"
+            ? v.videoWidth / v.videoHeight
+            : +$("ratio").value;
+      }
+      function cropGeometry(r) {
+        let sw = v.videoWidth,
+          sh = v.videoHeight;
+        if (sw / sh > r) sw = sh * r;
+        else sh = sw / r;
+        sw /= +$("zoom").value;
+        sh /= +$("zoom").value;
+        return {
+          sw,
+          sh,
+          sx: ((v.videoWidth - sw) * (1 + +$("panX").value)) / 2,
+          sy: ((v.videoHeight - sh) * (1 + +$("panY").value)) / 2,
+        };
+      }
+      function applyLayout() {
+        const stage = $("stage"),
+          box = $("viewbox");
+        if (!source || !v.videoWidth || !v.videoHeight) {
+          stage.classList.add("is-empty");
+          show("viewbox", false);
+          return;
+        }
+        stage.classList.remove("is-empty");
+        show("viewbox");
+        let r = outputRatio(),
+          maxW = Math.max(
+            1,
+            stage.parentElement.clientWidth -
+              2 *
+                parseFloat(getComputedStyle(stage.parentElement).paddingLeft) -
+              16,
+          ),
+          maxH = Math.max(160, Math.min(460, innerHeight * 0.46));
+        let w = Math.min(maxW, maxH * r),
+          h = w / r;
+        box.style.width = w + "px";
+        box.style.height = h + "px";
+        box.classList.toggle("round", mode === "circle");
+        let g = cropGeometry(r),
+          scale = w / g.sw;
+        Object.assign(v.style, {
+          width: v.videoWidth * scale + "px",
+          height: v.videoHeight * scale + "px",
+          left: -g.sx * scale + "px",
+          top: -g.sy * scale + "px",
+        });
+        $("panX").disabled = busy || v.videoWidth - g.sw < 0.01;
+        $("panY").disabled = busy || v.videoHeight - g.sh < 0.01;
+        box.style.setProperty("--caption-size", Math.max(10, w * 0.055) + "px");
+        stage.style.setProperty("--strip-height", "64px");
+        $("meta").textContent =
+          `${v.videoWidth} × ${v.videoHeight} · ${aspectLabel(v.videoWidth, v.videoHeight)} · ${(window.currentFileSize / 1048576).toFixed(1)} МБ`;
+      }
+      function update() {
+        $("heading").textContent = titles[mode];
+        $("hint").textContent = hints[mode];
+        v.className =
+          (source ? "" : "hidden ") +
+          (mode === "circle" ? "circle" : isSticker() ? "square" : "");
+        show(
+          "qualityLine",
+          !["circle", "sticker", "emoji", "gif"].includes(mode),
+        );
+        show("soundLine", !["gif", "sticker", "emoji"].includes(mode));
+        if (
+          source &&
+          Number.isFinite(v.duration) &&
+          !(+$("end").value > +$("start").value)
+        ) {
+          $("end").value = String(v.duration);
+        }
+        if (source && Number.isFinite(v.duration)) constrain();
+        applyLayout();
+        show("download", false);
+        sync();
+        formatMode();
+      }
+      document.querySelectorAll(".tool").forEach(
+        (b) =>
+          (b.onclick = () => {
+            if (busy) return;
+            document
+              .querySelectorAll(".tool")
+              .forEach((x) => x.classList.toggle("active", x === b));
+            mode = b.dataset.mode;
+            document
+              .querySelectorAll(".tool")
+              .forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+            update();
+          }),
+      );
+      $("choose").onclick = $("replace").onclick = () => $("file").click();
+      function load(f) {
+        if (!f || busy) return;
+        if (
+          !f.type.startsWith("video/") &&
+          !/\.(mp4|mov|webm|mkv)$/i.test(f.name)
+        ) {
+          alert("Выберите видеофайл");
+          return;
+        }
+        clearSource();
+        window.currentFileSize = f.size;
+        source = URL.createObjectURL(f);
+        v.src = source;
+        v.onloadedmetadata = () => {
+          if (!Number.isFinite(v.duration) || v.duration <= 0) {
+            clearSource();
+            alert("Не удалось определить длительность видео");
+            return;
+          }
+          $("start").value = 0;
+          $("end").value = v.duration;
+          $("start").max = $("end").max = $("seek").max = v.duration;
+          $("duration").textContent = v.duration.toFixed(1) + " сек";
+          show("empty", false);
+          show("settings");
+          show("replace");
+          $("export").disabled = false;
+          update();
+          thumbnails(f);
+          v.playbackRate = speed;
+        };
+        v.onerror = () => {
+          clearSource();
+          $("status").textContent = "Формат видео не поддерживается браузером";
+          alert("Не удалось открыть видео");
+        };
+      }
+      function clearSource() {
+        v.pause();
+        v.onerror = null;
+        v.onloadedmetadata = null;
+        v.removeAttribute("src");
+        v.load();
+        if (source) URL.revokeObjectURL(source);
+        source = null;
+        thumbGeneration++;
+        $("frames").replaceChildren();
+        $("export").disabled = true;
+        show("replace", false);
+        show("settings", false);
+        show("empty");
+        show("download", false);
+        $("resultInfo").textContent = "Выберите видео";
+        applyLayout();
+      }
+      $("file").onchange = (e) => {
+        const file = e.target.files[0];
+        e.target.value = "";
+        load(file);
+      };
+      $("stage").ondragover = (e) => e.preventDefault();
+      $("stage").ondrop = (e) => {
+        e.preventDefault();
+        load(e.dataTransfer.files[0]);
+      };
+      $("seek").oninput = (e) => {
+        if (!busy) v.currentTime = +e.target.value;
+      };
+      v.ontimeupdate = () => {
+        $("seek").value = v.currentTime;
+        sync();
+        if (!busy && !v.paused && v.currentTime >= +$("end").value) {
+          if ($("loopPreview").checked) {
+            v.currentTime = +$("start").value;
+          } else v.pause();
+        }
+      };
+      v.onplay = () => {
+        if (
+          !busy &&
+          (v.currentTime < +$("start").value ||
+            v.currentTime >= +$("end").value)
+        )
+          v.currentTime = +$("start").value;
+      };
+      $("start").onchange = () => edit("start");
+      $("end").onchange = () => edit("end");
+      $("cancel").onclick = () => {
+        stop = true;
+      };
+      // GIF encoder: fixed 3-3-2 RGB palette, clear codes keep LZW at nine bits.
+      let audioContext, audioSource;
+      async function prepareAudio() {
+        const Engine = window.AudioContext || window.webkitAudioContext;
+        if (!Engine) throw Error("Для этого браузера выключите звук экспорта.");
+        if (!audioContext) {
+          audioContext = new Engine();
+          audioSource = audioContext.createMediaElementSource(v);
+          audioSource.connect(audioContext.destination);
+        }
+        await audioContext.resume();
+        const output = audioContext.createMediaStreamDestination();
+        audioSource.connect(output);
+        return output;
+      }
+      function gifEncoder(w, h, delay) {
+        let a = [];
+        const parts = [];
+        const byte = (...x) => a.push(...x),
+          word = (x) => byte(x & 255, x >> 8),
+          str = (s) => byte(...Array.from(s, (c) => c.charCodeAt(0)));
+        str("GIF89a");
+        word(w);
+        word(h);
+        byte(247, 0, 0);
+        for (let i = 0; i < 256; i++)
+          byte(
+            Math.round(((i >> 5) * 255) / 7),
+            Math.round((((i >> 2) & 7) * 255) / 7),
+            (i & 3) * 85,
+          );
+        byte(33, 255, 11);
+        str("NETSCAPE2.0");
+        byte(3, 1, 0, 0, 0);
+        return {
+          addFrame(pixels) {
+            byte(33, 249, 4, 0);
+            word(delay);
+            byte(0, 0, 44);
+            word(0);
+            word(0);
+            word(w);
+            word(h);
+            byte(0, 8);
+            let packed = [],
+              buf = 0,
+              bits = 0;
+            function code(c) {
+              buf |= c << bits;
+              bits += 9;
+              while (bits >= 8) {
+                packed.push(buf & 255);
+                buf >>= 8;
+                bits -= 8;
+              }
+            }
+            for (let i = 0; i < pixels.length; i += 4) {
+              if ((i / 4) % 200 === 0) code(256);
+              code(
+                (pixels[i] & 224) |
+                  ((pixels[i + 1] & 224) >> 3) |
+                  (pixels[i + 2] >> 6),
+              );
+            }
+            code(257);
+            if (bits) packed.push(buf & 255);
+            for (let i = 0; i < packed.length; i += 255) {
+              let b = packed.slice(i, i + 255);
+              byte(b.length, ...b);
+            }
+            byte(0);
+            parts.push(Uint8Array.from(a));
+            a = [];
+          },
+          finish() {
+            parts.push(Uint8Array.of(59));
+            return new Blob(parts, { type: "image/gif" });
+          },
+        };
+      }
+      const seekTo = (t) =>
+        new Promise((res, rej) => {
+          if (Math.abs(v.currentTime - t) < 0.001 && v.readyState >= 2)
+            return res();
+          let timer = setTimeout(() => {
+            v.removeEventListener("seeked", done);
+            rej(Error("Не удалось перемотать видео"));
+          }, 5000);
+          function done() {
+            clearTimeout(timer);
+            res();
+          }
+          v.addEventListener("seeked", done, { once: true });
+          v.currentTime = t;
+        });
+      async function smartSticker(a, b, c, draw) {
+        const type = "video/webm;codecs=vp9";
+        if (
+          !window.MediaRecorder ||
+          !c.captureStream ||
+          !MediaRecorder.isTypeSupported(type)
+        )
+          throw Error(
+            "Для VP9 нужен браузер с поддержкой записи WebM, например Chrome на ПК.",
+          );
+        const cap = Number($("targetKB").value) * 1000,
+          seconds = (b - a) / speed;
+        const target = cap * 0.96;
+        let low = 0,
+          high = 0,
+          best = null,
+          bestRate = 0;
+        let rate = Math.min(
+          12000000,
+          Math.max(8000, Math.floor((target * 8) / seconds)),
+        );
+        $("sizeMeter").max = cap;
+        $("sizeMeter").value = 0;
+        for (let attempt = 1; attempt <= 7; attempt++) {
+          if (stop) throw Error("Обработка отменена");
+          v.pause();
+          await seekTo(a);
+          draw();
+          const st = c.captureStream(30);
+          let r;
+          let chunks = [];
+          try {
+            r = new MediaRecorder(st, {
+              mimeType: type,
+              videoBitsPerSecond: rate,
+            });
+            const finished = new Promise((resolve, reject) => {
+              r.ondataavailable = (e) => {
+                if (e.data.size) chunks.push(e.data);
+              };
+              r.onstop = () =>
+                resolve(new Blob(chunks, { type: "video/webm" }));
+              r.onerror = (e) => reject(e.error || Error("Ошибка VP9"));
+            });
+            v.playbackRate = speed;
+            await v.play();
+            r.start();
+            await new Promise((resolve) => {
+              const started = performance.now();
+              function tick() {
+                if (
+                  stop ||
+                  v.currentTime >= b ||
+                  v.ended ||
+                  performance.now() - started >= seconds * 1000
+                ) {
+                  v.pause();
+                  resolve();
+                  return;
+                }
+                draw();
+                $("progress").value = Math.min(
+                  98,
+                  ((attempt -
+                    1 +
+                    Math.max(0, Math.min(1, (v.currentTime - a) / (b - a)))) /
+                    7) *
+                    100,
+                );
+                $("status").textContent =
+                  "Подбор качества · проход " + attempt + "/7";
+                requestAnimationFrame(tick);
+              }
+              tick();
+            });
+            r.stop();
+            const blob = await finished;
+            if (stop) throw Error("Обработка отменена");
+            if (!blob.size) throw Error("Получен пустой файл");
+            $("sizeMeter").value = Math.min(cap, blob.size);
+            $("sizeInfo").textContent =
+              (blob.size / 1000).toFixed(1) +
+              " / " +
+              cap / 1000 +
+              " КБ · проход " +
+              attempt;
+            if (blob.size <= cap) {
+              if (rate > bestRate) {
+                best = blob;
+                bestRate = rate;
+              }
+              low = Math.max(low, rate);
+              if (blob.size >= target || rate >= 12000000) break;
+            } else high = high ? Math.min(high, rate) : rate;
+            let next = high
+              ? Math.floor((low + high) / 2)
+              : Math.floor(
+                  rate * Math.min(3, Math.max(1.25, target / blob.size)),
+                );
+            if (!low && high)
+              next = Math.floor(
+                rate * Math.max(0.2, Math.min(0.8, target / blob.size)),
+              );
+            next = Math.max(1000, Math.min(12000000, next));
+            if (next === rate || (best && high && high - low < 5000)) break;
+            rate = next;
+          } finally {
+            v.pause();
+            if (r && r.state !== "inactive") r.stop();
+            st.getTracks().forEach((t) => t.stop());
+          }
+        }
+        if (!best || best.size > cap)
+          throw Error(
+            "Не удалось уложиться в лимит. Выберите более короткий фрагмент.",
+          );
+        $("sizeMeter").value = best.size;
+        $("sizeInfo").textContent =
+          "Готово: " +
+          (best.size / 1000).toFixed(1) +
+          " / " +
+          cap / 1000 +
+          " КБ";
+        return best;
+      }
+      async function inspectCircle(blob) {
+        $("status").textContent = "Проверка MP4…";
+        let bytes = new Uint8Array(await blob.slice(0, 32).arrayBuffer());
+        if (String.fromCharCode(...bytes.slice(4, 8)) !== "ftyp")
+          throw Error("Файл не является MP4.");
+        let url = URL.createObjectURL(blob),
+          test = document.createElement("video");
+        test.preload = "metadata";
+        try {
+          await new Promise((ok, no) => {
+            let timer = setTimeout(
+              () => no(Error("Не удалось проверить готовое видео")),
+              8000,
+            );
+            test.onloadedmetadata = () => {
+              clearTimeout(timer);
+              ok();
+            };
+            test.onerror = () => {
+              clearTimeout(timer);
+              no(Error("Готовое видео не воспроизводится"));
+            };
+            test.src = url;
+          });
+          if (test.videoWidth !== 640 || test.videoHeight !== 640)
+            throw Error("Неверное разрешение кружочка");
+          if (
+            !Number.isFinite(test.duration) ||
+            test.duration <= 0 ||
+            test.duration > 60
+          )
+            throw Error(
+              "Длительность MP4 вне допустимого диапазона. Немного сократите фрагмент и повторите.",
+            );
+          if (blob.size > 20000000)
+            throw Error(
+              "Файл больше 20 МБ. Сократите фрагмент для отправки боту.",
+            );
+          return (
+            "MP4 · 640 × 640 · " +
+            test.duration.toFixed(2) +
+            " сек. · проверено воспроизведение метаданных"
+          );
+        } finally {
+          test.removeAttribute("src");
+          test.load();
+          URL.revokeObjectURL(url);
+        }
+      }
+      $("export").onclick = async () => {
+        if (busy || !source) return;
+        let a = +$("start").value,
+          b = +$("end").value;
+        if (!(a >= 0 && b > a && b <= v.duration + 0.02)) {
+          alert("Проверьте начало и конец фрагмента.");
+          return;
+        }
+        b = Math.min(b, v.duration);
+        let limit =
+          mode === "gif"
+            ? 10
+            : isSticker()
+              ? 3
+              : mode === "circle"
+                ? 60
+                : Infinity;
+        if ((b - a) / speed > limit + 0.001) {
+          alert("Максимальная длительность: " + limit + " сек.");
+          return;
+        }
+        busy = true;
+        stop = false;
+        openExport();
+        v.pause();
+        v.controls = false;
+        document
+          .querySelectorAll("input,select")
+          .forEach((x) => (x.disabled = true));
+        $("export").disabled = true;
+        show("cancel");
+        show("progress");
+        show("download", false);
+        $("progress").value = 0;
+        $("status").textContent = "Подготовка…";
+        let stream,
+          rec,
+          audioOutput,
+          wasMuted = v.muted;
+        try {
+          if (!$("sound").checked || isSticker()) v.muted = true;
+          if ($("sound").checked && !isSticker() && mode !== "gif") {
+            audioOutput = await prepareAudio();
+          }
+          let c = document.createElement("canvas"),
+            ctx = c.getContext("2d", { willReadFrequently: mode === "gif" }),
+            square = ["circle", "sticker", "emoji"].includes(mode),
+            max =
+              mode === "circle"
+                ? 640
+                : mode === "emoji"
+                  ? 100
+                  : isSticker()
+                    ? 512
+                    : mode === "gif"
+                      ? 240
+                      : +$("quality").value,
+            scale = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight));
+          c.width = square
+            ? max
+            : Math.max(2, Math.floor((v.videoWidth * scale) / 2) * 2);
+          c.height = square
+            ? max
+            : Math.max(2, Math.floor((v.videoHeight * scale) / 2) * 2);
+          if (!square && $("ratio").value !== "original") {
+            let r = +$("ratio").value;
+            c.width = Math.max(2, Math.floor(Math.min(max, max * r) / 2) * 2);
+            c.height = Math.max(2, Math.floor(c.width / r / 2) * 2);
+          }
+          function draw() {
+            const { sw, sh, sx, sy } = cropGeometry(c.width / c.height);
+            ctx.filter = effectFilter();
+            ctx.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+            ctx.filter = "none";
+            let txt = $("captionText").value.trim();
+            if (txt) {
+              ctx.font = `bold ${Math.max(10, c.width * 0.055)}px sans-serif`;
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.lineWidth = Math.max(1, c.width * 0.004);
+              ctx.strokeStyle = "#000";
+              ctx.fillStyle = "#fff";
+              ctx.strokeText(txt, c.width / 2, c.height * 0.85, c.width * 0.9);
+              ctx.fillText(txt, c.width / 2, c.height * 0.85, c.width * 0.9);
+            }
+          }
+          let blob, ext;
+          if (isSticker()) {
+            blob = await smartSticker(a, b, c, draw);
+            ext = "webm";
+          } else if (mode === "gif") {
+            let encoder = gifEncoder(c.width, c.height, 13),
+              count = Math.max(1, Math.ceil(((b - a) / speed) * 8));
+            for (let i = 0; i < count; i++) {
+              if (stop) throw Error("Обработка отменена");
+              await seekTo(Math.min(b - 0.001, a + (i * speed) / 8));
+              draw();
+              encoder.addFrame(ctx.getImageData(0, 0, c.width, c.height).data);
+              $("progress").value = (100 * (i + 1)) / count;
+              $("status").textContent = "Создание GIF…";
+            }
+            blob = encoder.finish();
+            ext = "gif";
+          } else {
+            if (!window.MediaRecorder || !c.captureStream)
+              throw Error(
+                "Экспорт не поддерживается этим браузером. Попробуйте Chrome на ПК.",
+              );
+            let types =
+              mode === "circle"
+                ? $("sound").checked
+                  ? [
+                      "video/mp4;codecs=avc1.42001f,mp4a.40.2",
+                      "video/mp4;codecs=avc1,mp4a.40.2",
+                      "video/mp4;codecs=avc1,mp4a",
+                    ]
+                  : ["video/mp4;codecs=avc1.42001f", "video/mp4;codecs=avc1"]
+                : ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
+            let chosen = $("format").value;
+            let type = types.find(
+              (t) =>
+                (chosen === "auto" || isSticker() || t.includes(chosen)) &&
+                MediaRecorder.isTypeSupported(t),
+            );
+            if (!type)
+              throw Error(
+                mode === "circle"
+                  ? "Этот браузер не поддерживает запись MP4 H.264 с выбранным звуком. Попробуйте актуальный Chrome или Edge либо отключите звук."
+                  : "Браузер не поддерживает нужный формат экспорта.",
+              );
+            await seekTo(a);
+            draw();
+            stream = c.captureStream(30);
+            if (audioOutput) {
+              v.muted = false;
+              audioOutput.stream
+                .getAudioTracks()
+                .forEach((track) => stream.addTrack(track));
+            }
+            rec = new MediaRecorder(stream, {
+              mimeType: type,
+              videoBitsPerSecond: isSticker()
+                ? 450000
+                : mode === "compress"
+                  ? 600000
+                  : 1800000,
+            });
+            let chunks = [];
+            let result = new Promise((res, rej) => {
+              rec.ondataavailable = (e) => {
+                if (e.data.size) chunks.push(e.data);
+              };
+              rec.onstop = () => res(new Blob(chunks, { type }));
+              rec.onerror = (e) => rej(e.error || Error("Ошибка кодирования"));
+            });
+            v.playbackRate = speed;
+            await v.play();
+            rec.start(100);
+            await new Promise((resolve, reject) => {
+              let last = v.currentTime,
+                lastChange = performance.now();
+              function tick() {
+                if (stop || v.currentTime >= b || v.ended) {
+                  v.pause();
+                  resolve();
+                  return;
+                }
+                if (v.currentTime !== last) {
+                  last = v.currentTime;
+                  lastChange = performance.now();
+                }
+                if (performance.now() - lastChange > 8000) {
+                  reject(
+                    Error(
+                      "Воспроизведение остановилось. Повторите экспорт в активной вкладке.",
+                    ),
+                  );
+                  return;
+                }
+                draw();
+                $("progress").value = Math.min(
+                  99,
+                  (100 * (v.currentTime - a)) / (b - a),
+                );
+                $("status").textContent =
+                  "Кодирование " +
+                  (mode === "circle" ? "MP4 · " : "") +
+                  Math.round($("progress").value) +
+                  "%";
+                setTimeout(tick, 16);
+              }
+              tick();
+            });
+            rec.stop();
+            blob = await result;
+            if (stop) throw Error("Обработка отменена");
+            ext = type.includes("mp4") ? "mp4" : "webm";
+          }
+          if (!blob.size) throw Error("Получен пустой файл");
+          if (mode === "circle") {
+            const info = await inspectCircle(blob);
+            $("checks").textContent = info;
+          }
+          if (isSticker() && blob.size > Number($("targetKB").value) * 1000)
+            throw Error("Файл превышает лимит");
+          if (out) URL.revokeObjectURL(out);
+          out = URL.createObjectURL(blob);
+          $("download").href = out;
+          $("download").download = "kadr-" + mode + "." + ext;
+          $("download").textContent =
+            "Скачать " +
+            ext.toUpperCase() +
+            " · " +
+            (blob.size / 1000).toFixed(1) +
+            " КБ";
+          show("download");
+          if (
+            typeof File === "function" &&
+            navigator.canShare &&
+            navigator.share
+          ) {
+            const file = new File([blob], $("download").download, {
+              type: blob.type.split(";")[0],
+            });
+            if (navigator.canShare({ files: [file] })) {
+              shareFile = file;
+              show("shareResult");
+            }
+          }
+          if (ext !== "gif") {
+            $("resultPreview").src = out;
+            $("resultPreview").classList.toggle(
+              "circleResult",
+              mode === "circle",
+            );
+            show("resultPreview");
+          } else show("resultPreview", false);
+          $("checks").textContent =
+            mode === "circle"
+              ? $("checks").textContent +
+                " · " +
+                (blob.size / 1000).toFixed(1) +
+                " КБ"
+              : isSticker()
+                ? `Проверен размер: ${(blob.size / 1000).toFixed(1)} / ${$("targetKB").value} КБ. Настройки: ${c.width} × ${c.height}, VP9, без звука, до 30 FPS. Длительность и FPS контейнера отдельно не измерены.`
+                : `Результат: ${(blob.size / 1000).toFixed(1)} КБ`;
+          $("status").textContent = isSticker()
+            ? "Готово! Размер в пределах выбранного лимита."
+            : "Готово!";
+          $("progress").value = 100;
+          $("exportTitle").textContent = "Видео готово";
+          $("exportSteps").textContent =
+            "✓ Кодирование завершено · запускаем скачивание";
+          $("percent").textContent = "100%";
+          show("retryDownload");
+          $("download").click();
+        } catch (e) {
+          $("status").textContent = e.message || "Ошибка обработки";
+          $("exportSteps").textContent = stop
+            ? "Можно изменить настройки и повторить экспорт."
+            : "Проверьте настройки и повторите экспорт.";
+          $("exportTitle").textContent = stop
+            ? "Экспорт отменён"
+            : "Ошибка экспорта";
+        } finally {
+          v.pause();
+          if (rec && rec.state !== "inactive") rec.stop();
+          if (stream) stream.getTracks().forEach((t) => t.stop());
+          if (audioOutput) audioSource.disconnect(audioOutput);
+          v.muted = wasMuted;
+          v.controls = false;
+          busy = false;
+          $("closeExport").disabled = false;
+          document
+            .querySelectorAll("input,select")
+            .forEach((x) => (x.disabled = false));
+          $("export").disabled = false;
+          show("cancel", false);
+          formatMode();
+          applyLayout();
+        }
+      };
+      update();
+
+      function time(t) {
+        return (
+          Math.floor(t / 60) +
+          ":" +
+          String(Math.floor(t % 60)).padStart(2, "0") +
+          "." +
+          String(Math.floor((t % 1) * 100)).padStart(2, "0")
+        );
+      }
+      function sync() {
+        if (!source || !Number.isFinite(v.duration)) return;
+        let d = v.duration,
+          a = Math.max(0, Math.min(d, +$("start").value)),
+          b = Math.max(a, Math.min(d, +$("end").value));
+        let l = (100 * a) / d,
+          r = (100 * b) / d;
+        for (let [id, x] of [
+          ["left", l],
+          ["right", r],
+          ["playhead", (100 * v.currentTime) / d],
+        ])
+          $(id).style.left = x + "%";
+        $("selection").style.left = l + "%";
+        $("selection").style.width = r - l + "%";
+        $("shadeL").style.left = 0;
+        $("shadeL").style.width = l + "%";
+        $("shadeR").style.left = r + "%";
+        $("shadeR").style.right = 0;
+        $("length").textContent = time((b - a) / speed);
+        let aspect =
+          $("ratio").value === "original"
+            ? aspectLabel(v.videoWidth, v.videoHeight)
+            : $("ratio").selectedOptions[0].textContent;
+        $("resultInfo").textContent =
+          (aspect
+            ? "Формат " +
+              (["circle", "sticker", "emoji"].includes(mode) ? "1:1" : aspect) +
+              " · "
+            : "") +
+          time((b - a) / speed) +
+          " · " +
+          speed +
+          "×";
+        if ($("ruler").dataset.duration != d) {
+          $("ruler").dataset.duration = d;
+          $("ruler").innerHTML = Array.from(
+            { length: 6 },
+            (_, i) => "<span>" + time((d * i) / 5).split(".")[0] + "</span>",
+          ).join("");
+        }
+      }
+      function limitSeconds() {
+        return isSticker()
+          ? 3
+          : mode === "gif"
+            ? 10
+            : mode === "circle"
+              ? 59.8
+              : Infinity;
+      }
+      function constrain(which = "end") {
+        let d = v.duration;
+        if (!Number.isFinite(d) || d <= 0) return;
+        let a = Math.max(0, Math.min(d - 0.001, Number($("start").value) || 0)),
+          b = Math.min(d, Math.max(a + 0.001, Number($("end").value) || 0));
+        let max = limitSeconds() * speed;
+        if (b - a > max) {
+          if (which === "start") b = Math.min(d, a + max);
+          else b = Math.min(d, a + max);
+        }
+        $("start").value = String(a);
+        $("end").value = String(b);
+        $("start").max = Math.max(0, b - 0.001);
+        $("end").max = Math.min(d, a + max);
+        $("end").min = a + 0.001;
+        return { a, b };
+      }
+      function edit(which) {
+        if (busy || !source) return;
+        let d = v.duration,
+          a = Number($("start").value) || 0,
+          b = Number($("end").value) || 0;
+        if (which === "start") {
+          a = Math.max(0, Math.min(d - 0.001, a));
+          if (a >= b) {
+            $("end").value = Math.min(
+              d,
+              a +
+                Math.min(
+                  limitSeconds() * speed,
+                  Math.max(0.01, b - (Number($("start").defaultValue) || 0)),
+                ),
+            );
+          }
+          $("start").value = a;
+        }
+        let range = constrain(which);
+        if (!range) return;
+        v.pause();
+        v.currentTime =
+          which === "start" ? range.a : Math.min(range.b, d - 0.001);
+        sync();
+        show("download", false);
+      }
+      for (let [id, which] of [
+        ["left", "start"],
+        ["right", "end"],
+      ]) {
+        $(id).onpointerdown = (e) => {
+          if (busy || !source) return;
+          e.preventDefault();
+          e.stopPropagation();
+          $(id).setPointerCapture(e.pointerId);
+        };
+        $(id).onpointermove = (e) => {
+          if (!$(id).hasPointerCapture(e.pointerId)) return;
+          let r = $("strip").getBoundingClientRect();
+          $(which).value = (
+            Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) *
+            v.duration
+          ).toFixed(2);
+          edit(which);
+        };
+        $(id).onkeydown = (e) => {
+          if (busy || !source || !["ArrowLeft", "ArrowRight"].includes(e.key))
+            return;
+          e.preventDefault();
+          $(which).value =
+            +$(which).value + (e.key === "ArrowLeft" ? -0.1 : 0.1);
+          edit(which);
+        };
+      }
+      $("strip").onpointerdown = (e) => {
+        if (busy || !source || e.target.closest("button")) return;
+        let r = $("strip").getBoundingClientRect();
+        v.currentTime =
+          Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * v.duration;
+        sync();
+      };
+      function setSpeed(n) {
+        speed = n;
+        v.playbackRate = n;
+        if (source && Number.isFinite(v.duration)) constrain();
+        document
+          .querySelectorAll("[data-speed]")
+          .forEach((b) => b.classList.toggle("active", +b.dataset.speed === n));
+        sync();
+        show("download", false);
+      }
+      document.querySelectorAll("[data-speed]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            if (!busy) setSpeed(+b.dataset.speed);
+          }),
+      );
+      $("reset").onclick = () => {
+        if (busy || !source) return;
+        v.pause();
+        $("start").value = 0;
+        $("end").value = v.duration;
+        setSpeed(1);
+        $("frameReset").click();
+        $("quality").value = "720";
+        $("sound").checked = true;
+        $("format").value = "auto";
+        v.currentTime = 0;
+        update();
+      };
+      function formatMode() {
+        show("circleHelp", mode === "circle");
+        $("export").textContent =
+          mode === "circle"
+            ? "Скачать MP4 для кружочка"
+            : isSticker()
+              ? "Скачать " + (mode === "emoji" ? "эмодзи" : "стикер")
+              : mode === "gif"
+                ? "Скачать GIF"
+                : "Скачать видео";
+        $("ratio").disabled = ["circle", "sticker", "emoji"].includes(mode);
+        show("stickerTarget", isSticker());
+        let f = $("format");
+        f.disabled = ["gif", "sticker", "emoji", "circle"].includes(mode);
+        if (f.disabled)
+          f.value = mode === "circle" ? "mp4" : isSticker() ? "webm" : "gif";
+        else if (f.dataset.locked === "yes") f.value = "auto";
+        f.dataset.locked = f.disabled ? "yes" : "no";
+      }
+      let thumbGeneration = 0;
+      async function thumbnails(f) {
+        let token = ++thumbGeneration,
+          url = URL.createObjectURL(f),
+          t = document.createElement("video");
+        t.muted = true;
+        t.preload = "auto";
+        t.src = url;
+        $("frames").replaceChildren();
+        try {
+          await new Promise((ok, no) => {
+            t.onloadeddata = ok;
+            t.onerror = no;
+            setTimeout(no, 8000);
+          });
+          let c = document.createElement("canvas");
+          c.width = 140;
+          c.height = 84;
+          let x = c.getContext("2d");
+          for (let i = 0; i < 8; i++) {
+            if (token !== thumbGeneration) break;
+            let target = (t.duration * (i + 0.1)) / 8;
+            if (Math.abs(t.currentTime - target) > 0.01)
+              await new Promise((ok, no) => {
+                t.onseeked = ok;
+                t.currentTime = target;
+                setTimeout(no, 3000);
+              });
+            if (token !== thumbGeneration) break;
+            x.drawImage(t, 0, 0, 140, 84);
+            let img = new Image();
+            img.src = c.toDataURL("image/jpeg", 0.65);
+            $("frames").append(img);
+          }
+        } catch (e) {
+        } finally {
+          t.removeAttribute("src");
+          t.load();
+          URL.revokeObjectURL(url);
+        }
+      }
+      window.addEventListener("resize", () => {
+        if (source) applyLayout();
+      });
+      $("targetKB").onchange = () => {
+        show("download", false);
+        $("sizeMeter").value = 0;
+        $("sizeMeter").max = Number($("targetKB").value) * 1000;
+        $("sizeInfo").textContent = "Размер проверяется после кодирования.";
+      };
+      $("quality").onchange =
+        $("sound").onchange =
+        $("format").onchange =
+          () => show("download", false);
+      sync();
+      formatMode();
+      function effectFilter() {
+        return `brightness(${$("bright").value}) contrast(${$("contrast").value}) saturate(${$("sat").value})`;
+      }
+      function refreshEffects() {
+        applyLayout();
+        v.style.filter = effectFilter();
+        $("overlay").textContent = $("captionText").value;
+        show("download", false);
+        show("resultPreview", false);
+        $("checks").textContent = "";
+      }
+      function updateControlReadouts() {
+        $("zoomVal").textContent =
+          (+$("zoom").value).toFixed(2).replace(/\.00$/, "") + "×";
+        $("panXVal").textContent = (+$("panX").value)
+          .toFixed(2)
+          .replace(/\.00$/, "");
+        $("panYVal").textContent = (+$("panY").value)
+          .toFixed(2)
+          .replace(/\.00$/, "");
+        $("brightVal").textContent = Math.round(+$("bright").value * 100) + "%";
+        $("contrastVal").textContent =
+          Math.round(+$("contrast").value * 100) + "%";
+        $("satVal").textContent = Math.round(+$("sat").value * 100) + "%";
+      }
+      for (const id of [
+        "ratio",
+        "zoom",
+        "panX",
+        "panY",
+        "bright",
+        "contrast",
+        "sat",
+        "captionText",
+      ])
+        $(id).addEventListener("input", () => {
+          refreshEffects();
+          updateControlReadouts();
+        });
+      $("loopPreview").addEventListener("change", () => {
+        v.loop = false;
+      });
+      $("frameReset").onclick = () => {
+        for (const id of ["zoom", "bright", "contrast", "sat"]) $(id).value = 1;
+        for (const id of ["panX", "panY"]) $(id).value = 0;
+        $("ratio").value = "original";
+        $("captionText").value = "";
+        updateControlReadouts();
+        refreshEffects();
+      };
+      $("prevFrame").onclick = () => {
+        if (source && !busy) {
+          v.pause();
+          v.currentTime = Math.max(0, v.currentTime - 1 / 30);
+        }
+      };
+      $("nextFrame").onclick = () => {
+        if (source && !busy) {
+          v.pause();
+          v.currentTime = Math.min(v.duration, v.currentTime + 1 / 30);
+        }
+      };
+      $("theme").onclick = () => {
+        document.body.classList.toggle("dark");
+        try {
+          localStorage.setItem(
+            "kadr-theme",
+            document.body.classList.contains("dark") ? "dark" : "light",
+          );
+        } catch (e) {}
+      };
+      try {
+        if (localStorage.getItem("kadr-theme") === "dark")
+          document.body.classList.add("dark");
+      } catch (e) {}
+      updateControlReadouts();
+
+      let exportStarted = 0;
+      function openExport() {
+        exportStarted = performance.now();
+        $("exportTitle").textContent = "Обработка видео";
+        $("exportSteps").textContent = "Кодирование и проверка размера";
+        $("percent").textContent = "0%";
+        $("elapsed").textContent = "0 сек.";
+        show("resultPreview", false);
+        $("checks").textContent = "";
+        $("exportDialog").showModal();
+      }
+      function updateExportUI() {
+        if (!$("exportDialog").open || !busy) return;
+        $("percent").textContent = Math.round($("progress").value) + "%";
+        $("elapsed").textContent =
+          Math.floor((performance.now() - exportStarted) / 1000) + " сек.";
+        $("closeExport").disabled = busy;
+      }
+      setInterval(updateExportUI, 150);
+      $("closeExport").onclick = () => {
+        if (!busy) $("exportDialog").close();
+      };
+      $("exportDialog").addEventListener("cancel", (e) => {
+        if (busy) e.preventDefault();
+      });
+      $("retryButton").onclick = () => {
+        if (!busy && out && !$("download").classList.contains("hidden"))
+          $("download").click();
+      };
+      $("playToggle").onclick = () => {
+        if (!source || busy) return;
+        if (v.paused) v.play().catch(() => {});
+        else v.pause();
+      };
+      $("muteToggle").onclick = () => {
+        v.muted = !v.muted;
+        $("muteToggle").textContent = v.muted ? "Без звука" : "Звук";
+      };
+      function transportSync() {
+        $("playToggle").setAttribute(
+          "aria-label",
+          v.paused ? "Воспроизвести" : "Пауза",
+        );
+        $("playToggle").textContent = v.paused ? "▶" : "Ⅱ";
+        $("playTime").textContent =
+          time(v.currentTime).split(".")[0] +
+          " / " +
+          time(v.duration || 0).split(".")[0];
+      }
+      for (const e of ["play", "pause", "timeupdate", "loadedmetadata"])
+        v.addEventListener(e, transportSync);
+      v.controls = false;
+      let drag = null;
+      const cropBox = $("viewbox");
+      cropBox.addEventListener("pointerdown", (e) => {
+        if (!source || busy) return;
+        const g = cropGeometry(outputRatio());
+        if (v.videoWidth - g.sw < 0.01 && v.videoHeight - g.sh < 0.01) return;
+        drag = {
+          x: e.clientX,
+          y: e.clientY,
+          px: +$("panX").value,
+          py: +$("panY").value,
+          g,
+          scale: cropBox.clientWidth / g.sw,
+        };
+        cropBox.setPointerCapture(e.pointerId);
+        cropBox.classList.add("dragging");
+      });
+      cropBox.addEventListener("pointermove", (e) => {
+        if (!drag || busy) return;
+        const clamp = (n) => Math.max(-1, Math.min(1, n));
+        let dx = v.videoWidth - drag.g.sw,
+          dy = v.videoHeight - drag.g.sh;
+        if (dx > 0.01)
+          $("panX").value = clamp(
+            drag.px - (2 * (e.clientX - drag.x)) / drag.scale / dx,
+          );
+        if (dy > 0.01)
+          $("panY").value = clamp(
+            drag.py - (2 * (e.clientY - drag.y)) / drag.scale / dy,
+          );
+        refreshEffects();
+        updateControlReadouts();
+      });
+      for (const ev of ["pointerup", "pointercancel", "lostpointercapture"])
+        cropBox.addEventListener(ev, () => {
+          drag = null;
+          cropBox.classList.remove("dragging");
+        });
+
+      $("shareResult").onclick = async () => {
+        if (!shareFile) return;
+        try {
+          await navigator.share({ files: [shareFile] });
+        } catch (error) {
+          if (error.name !== "AbortError")
+            $("status").textContent =
+              "Поделиться не удалось. Сохраните файл кнопкой скачивания.";
+        }
+      };
+      function botLink() {
+        const name = $("circleBot").value.trim().replace(/^@/, "");
+        const valid = /^[A-Za-z0-9_]{5,32}$/.test(name) && /bot$/i.test(name);
+        show("openCircleBot", valid);
+        if (valid) $("openCircleBot").href = "https://t.me/" + name;
+        else $("openCircleBot").removeAttribute("href");
+        try {
+          localStorage.setItem("kadr-circle-bot", name);
+        } catch (e) {}
+      }
+      try {
+        $("circleBot").value = localStorage.getItem("kadr-circle-bot") || "";
+      } catch (e) {}
+      $("circleBot").addEventListener("input", botLink);
+      botLink();
+    </script>
+  </body>
+</html>
