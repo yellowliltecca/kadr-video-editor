@@ -1002,7 +1002,7 @@
   </head>
   <body>
     <header>
-      <b class="brand"><i></i>Кадр</b><span class="tag">0.18</span
+      <b class="brand"><i></i>Кадр</b><span class="tag">0.19</span
       ><button id="tgOpen" class="secondary">Telegram</button><button id="theme" class="secondary" style="margin-left: auto">
         Тема</button
       ><span class="privacy" style="margin-left: 0"
@@ -1360,6 +1360,7 @@
         <p id="checks" class="muted" role="status"></p>
       </div>
     </dialog>
+    <script src="./sticker-download.js"></script>
     <script>
       function isSticker() {
         return mode === "sticker" || mode === "emoji";
@@ -1395,7 +1396,7 @@
       function show(id, on = true) {
         $(id).classList.toggle("hidden", !on);
         if (id === "download" && !on) {
-          shareFile = null;
+          stickerDownloads.clear();shareFile = null;
           window.dispatchEvent(new Event("kadr-clear"));show("tgResult",false);
           show("shareResult", false);
           if (out) {
@@ -1782,7 +1783,16 @@
         stickerController=new AbortController();
         try {
           if(c.captureStream && window.MediaRecorder?.isTypeSupported?.("video/webm;codecs=vp9")){
-            try{return await recordSticker(a,b,c,draw);}
+            try{
+                const recorded=await recordSticker(a,b,c,draw);
+                $("status").textContent="Записываем длительность WebM…";
+                const bytes=await runMediaCodec({kind:"finish-sticker",file:recorded},stickerController.signal);
+                if(bytes.byteLength<=Number($("targetKB").value)*1000){
+                  $("sizeMeter").value=bytes.byteLength;
+                  $("sizeInfo").textContent="Готово: "+(bytes.byteLength/1000).toFixed(1)+" КБ";
+                  return new Blob([bytes],{type:"video/webm"});
+                }
+              }
             catch(error){if(stop)throw error;}
           }
           return await encodeStickerLocally(a,b,c,draw,stickerController.signal);
@@ -2161,9 +2171,12 @@
           if (isSticker() && blob.size > Number($("targetKB").value) * 1000)
             throw Error("Файл превышает лимит");
           if (out) URL.revokeObjectURL(out);
-          out = URL.createObjectURL(blob);
-          $("download").href = out;
-          $("download").download = "kadr-" + mode + "." + ext;
+          const filename = "kadr-" + mode + "." + ext;
+          const file = new File([blob], filename, {type: blob.type.split(";")[0]});
+          const namedURL = isSticker() ? await stickerDownloads.prepare(file) : null;
+          out = URL.createObjectURL(file);
+          $("download").href = namedURL || out;
+          if(namedURL)$("download").removeAttribute("download");else $("download").download=filename;
           $("download").textContent =
             "Скачать " +
             ext.toUpperCase() +
@@ -2181,9 +2194,7 @@
             navigator.canShare &&
             navigator.share
           ) {
-            const file = new File([blob], $("download").download, {
-              type: blob.type.split(";")[0],
-            });
+
             if (navigator.canShare({ files: [file] })) {
               shareFile = file;
               show("shareResult");
@@ -2211,11 +2222,11 @@
             : "Готово!";
           $("progress").value = 100;
           $("exportTitle").textContent = "Видео готово";
-          $("exportSteps").textContent =
-            "✓ Кодирование завершено · запускаем скачивание";
+          const manualSave = isSticker() && (navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches);
+          $("exportSteps").textContent = manualSave ? "Нажмите «Скачать WEBM», чтобы сохранить "+filename+"." : "✓ Кодирование завершено · запускаем скачивание";
           $("percent").textContent = "100%";
           show("retryDownload");
-          $("download").click();
+          if (!manualSave) $("download").click();
         } catch (e) {
           $("status").textContent = e.message || "Ошибка обработки";
           $("exportSteps").textContent = stop
@@ -2708,4 +2719,5 @@
 </dialog><script src="./codecs/media.js"></script><script src="./retouch-manual.js"></script><script src="./retouch.js"></script><script src="./outro.js"></script><script src="./telegram/ui.js" defer></script>
 </body>
 </html>
+
 

@@ -76,7 +76,11 @@ self.onmessage = async ({ data: job }) => {
         "input.webm",
         new Uint8Array(await job.file.arrayBuffer()),
       );
-      if (job.kind === "remux") {
+      if(job.kind === "finish-sticker"){
+        if(!convert(["-i","input.webm","-map","0:v:0","-an","-t","3","-c","copy","out.webm"]))
+          throw Error("Не удалось записать длительность WebM.");
+        output=core.FS.readFile("out.webm");
+      } else if (job.kind === "remux") {
         if (
           !convert([
             "-i",
