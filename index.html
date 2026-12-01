@@ -991,7 +991,16 @@
           padding: 16px;
         }
       }
-    #wmPreview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.viewbox .previewtext{z-index:2}#wmManual{display:grid;gap:6px}#wmRange[hidden]{display:none}
+    #wmPreview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.viewbox .previewtext{z-index:2}
+#wmPanel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0;padding:10px 12px;border:1px solid #c6d6e5;border-radius:10px;cursor:pointer}
+#wmPanel span{font-size:13px}#wmPanel input{margin-left:auto;width:20px;height:20px}
+#outroTools{margin-top:10px}.moveRow{display:grid;gap:4px}
+#strip{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#selection{pointer-events:auto;cursor:grab;touch-action:pan-y}
+#selection:active{cursor:grabbing}.frames img{pointer-events:none}
+#strip.narrow .handle{min-height:0;height:52%}
+#strip.narrow #left{top:0;bottom:auto}#strip.narrow #right{top:auto;bottom:0}
+
 #tgDialog form,#tgDialog section{display:grid;gap:10px;margin:12px 0}
 #tgDialog [hidden]{display:none!important}
 #tgDialog label{display:grid;gap:4px}#tgDialog input{padding:10px;min-width:0;width:100%;border:1px solid #8797a8;border-radius:8px;background:inherit;color:inherit}
@@ -1002,7 +1011,7 @@
   </head>
   <body>
     <header>
-      <b class="brand"><i></i>Кадр</b><span class="tag">0.20</span
+      <b class="brand"><i></i>Кадр</b><span class="tag">0.21</span
       ><button id="tgOpen" class="secondary">Telegram</button><button id="theme" class="secondary" style="margin-left: auto">
         Тема</button
       ><span class="privacy" style="margin-left: 0"
@@ -1065,6 +1074,7 @@
               </div>
               <button class="secondary hidden" id="replace">Другой файл</button>
             </div>
+            <label id="wmPanel" for="wmEnabled"><b>Водяной знак TikTok</b><span>Ретушь без обрезки</span><input id="wmEnabled" type="checkbox"></label>
             <input id="file" type="file" accept=".webm,video/webm,.mp4,.mov,.mkv,video/*" hidden /><input id="anyFile" type="file" hidden />
             <div class="stage is-empty" id="stage">
               <div class="empty" id="empty">
@@ -1105,7 +1115,7 @@
                   <div class="frames" id="frames"></div>
                   <div class="shade" id="shadeL"></div>
                   <div class="shade" id="shadeR"></div>
-                  <div class="selection" id="selection"></div>
+                  <div class="selection" id="selection" title="Перетащите выбранный фрагмент"></div>
                   <div class="playhead" id="playhead"></div>
                   <button
                     class="handle"
@@ -1130,6 +1140,7 @@
                 value="0"
                 aria-label="Позиция видео"
               />
+              <label class="moveRow">Сдвиг фрагмента<input type="range" id="rangeMove" min="0" max="0" step="any" value="0"></label>
               <div class="times">
                 <label
                   >Начало, сек<input
@@ -1148,6 +1159,7 @@
                 </div>
               </div>
             </div>
+            <div id="outroTools" class="hidden"><button class="secondary" id="wmOutro" disabled>Убрать заставку в конце</button> <small id="wmStatus" role="status"></small></div>
           </section>
         </div>
         <aside class="panel exportpanel">
@@ -1196,12 +1208,7 @@
               ><button data-speed="3" class="">3×</button>
             </div>
           </div>
-          <div class="setting" id="wmPanel"><b>Водяной знак TikTok</b>
-<label for="wmMode">Способ удаления</label><select id="wmMode"><option value="off">Выключена</option><option value="repair">Ретушь без обрезки</option><option value="auto">Поиск формы в четырёх углах</option><option value="manual">Ретушь вручную</option><option value="rows">Подрезать сверху и снизу</option><option value="sides">Подрезать слева и справа</option></select>
-<div id="wmManual" class="hidden"><label>Горизонталь<input id="wmX" type="range" min="0" max="100" value="5"></label><label>Вертикаль<input id="wmY" type="range" min="0" max="100" value="10"></label><label>Ширина<input id="wmW" type="range" min="5" max="60" value="28"></label><label>Высота<input id="wmH" type="range" min="3" max="30" value="12"></label></div><label class="line">Показать оригинал<input id="wmOriginal" type="checkbox"></label><small id="wmInfo" role="status"></small><label id="wmRange" hidden><span id="wmRangeLabel">С каждого края</span> · <output id="wmPercent">18%</output><input id="wmAmount" type="range" min="2" max="32" value="18"></label>
-<small>Ретушь ищет знак в верхнем левом и нижнем правом углах. Если у видео другой логотип или расположение, выберите подрезку.</small>
-<button class="secondary" id="wmOutro" disabled>Найти и убрать заставку в конце</button><small id="wmStatus" role="status"></small></div>
-<div class="setting rightExtras">
+          <div class="setting rightExtras">
             <div class="groupHeader">
               <b>Кадр и эффекты</b
               ><button id="frameReset" class="secondary">Сбросить</button>
@@ -1339,7 +1346,6 @@
         </button>
       </div>
       <div class="modalBody">
-        <a id="saveZip" class="secondary hidden" style="text-align:center;text-decoration:none">Скачать ZIP</a>
         <button id="tgResult" class="primary hidden">Telegram</button><button id="shareResult" class="secondary hidden">
           Поделиться файлом</button
         ><a id="download" class="hidden" download>Скачать результат</a>
@@ -1361,7 +1367,7 @@
         <p id="checks" class="muted" role="status"></p>
       </div>
     </dialog>
-    <script src="./sticker-archive.js"></script><script src="./sticker-download.js?v=20"></script>
+    <script src="./sticker-download.js?v=21"></script>
     <script>
       function isSticker() {
         return mode === "sticker" || mode === "emoji";
@@ -1374,7 +1380,7 @@
         out = null,
         busy = false,
         stop = false;
-      let shareFile = null, zipFile = null, zipObjectURL = null, forceZipDownload = false;
+      let shareFile = null;
       const titles = {
         trim: "Обрезка видео",
         compress: "Сжатие видео",
@@ -1397,9 +1403,7 @@
       function show(id, on = true) {
         $(id).classList.toggle("hidden", !on);
         if (id === "download" && !on) {
-          stickerDownloads.clear();forceZipDownload=false;shareFile = null;zipFile=null;
-          if(zipObjectURL)URL.revokeObjectURL(zipObjectURL);
-          zipObjectURL=null;$("saveZip").removeAttribute("href");show("saveZip",false);
+          stickerDownloads.clear();shareFile=null;
           window.dispatchEvent(new Event("kadr-clear"));show("tgResult",false);
           show("shareResult", false);
           if (out) {
@@ -1421,13 +1425,7 @@
         let d = gcd(w, h);
         return w / d + ":" + h / d;
       }
-      function sourceArea(){
-        const side=$("wmMode").value;
-        const amount=Number($("wmAmount").value)/100;
-        const x=side==="sides"?Math.ceil(v.videoWidth*amount):0;
-        const y=side==="rows"?Math.ceil(v.videoHeight*amount):0;
-        return {x,y,width:v.videoWidth-2*x,height:v.videoHeight-2*y};
-      }
+      function sourceArea(){return {x:0,y:0,width:v.videoWidth,height:v.videoHeight};}
       function outputRatio() {
         return ["circle", "sticker", "emoji"].includes(mode)
           ? 1
@@ -1452,12 +1450,11 @@
       let retouchFrame, previewAnimation=0;
       function cleanFrame(){
         retouchFrame??=createLogoRetoucher();
-        return retouchFrame(v,Number($("wmAmount").value));
+        return retouchFrame(v,18);
       }
       function paintRetouch(){
         const layer=$("wmPreview");
-        const mode=$("wmMode").value;
-        layer.hidden=!["repair","auto","manual"].includes(mode)||$("wmOriginal").checked||!source||v.readyState<2;
+        layer.hidden=!$("wmEnabled").checked||!source||v.readyState<2;
         if(layer.hidden||busy)return;
         const box=$("viewbox"),w=box.clientWidth,h=box.clientHeight;
         if(!w||!h)return;
@@ -1465,13 +1462,12 @@
         layer.style.filter=effectFilter();
         const g=cropGeometry(outputRatio());
         const ctx=layer.getContext("2d",{willReadFrequently:true});
-        ctx.drawImage(mode==="repair"?cleanFrame():v,g.sx,g.sy,g.sw,g.sh,0,0,w,h);
-        if(mode!=="repair")$("wmInfo").textContent=wmClean(ctx,w,h,g)?"Область обработана.":"Знак не найден.";
+        ctx.drawImage(cleanFrame(),g.sx,g.sy,g.sw,g.sh,0,0,w,h);
       }
       function previewTick(){
         cancelAnimationFrame(previewAnimation);
         paintRetouch();
-        if(!busy&&!v.paused&&!v.ended&&["repair","auto","manual"].includes($("wmMode").value))
+        if(!busy&&!v.paused&&!v.ended&&$("wmEnabled").checked)
           previewAnimation=requestAnimationFrame(previewTick);
       }
       for(const event of ["loadeddata","seeked","play","pause"])v.addEventListener(event,previewTick);
@@ -1620,7 +1616,7 @@
           $("start").value=0;$("end").value=v.duration;
           $("start").max=$("end").max=$("seek").max=v.duration;
           $("duration").textContent=v.duration.toFixed(1)+" сек";
-          show("empty",false);show("settings");show("replace");
+          show("empty",false);show("outroTools");show("settings");show("replace");
           $("export").disabled=false;$("wmOutro").disabled=false;
           report("");update();thumbnails(playable);v.playbackRate=speed;
         }catch(error){
@@ -1628,12 +1624,9 @@
           clearSource();report(error.message||"Не удалось открыть файл.");
         }
       }
-      function resetWatermark(){
-        $("wmMode").value="off";$("wmAmount").value=18;$("wmPercent").value="18%";
-        show("wmManual",false);$("wmOriginal").checked=false;$("wmInfo").textContent="";$("wmRange").hidden=true;$("wmStatus").textContent="";
-      }
+      function resetWatermark(){ $("wmEnabled").checked=false; }
       function clearSource() {
-        resetWatermark();$("wmOutro").disabled=true;
+        show("outroTools",false);$("wmStatus").textContent="";$("wmOutro").disabled=true;
         v.pause();
         v.onerror = null;
         v.onloadedmetadata = null;
@@ -1954,7 +1947,7 @@
             );
           if (blob.size > 20000000)
             throw Error(
-              "Файл больше 20 МБ. Сократите фрагмент для отправки боту.",
+              "Файл больше 20 МБ. Сократите фрагмент.",
             );
           return (
             "MP4 · 640 × 640 · " +
@@ -2039,9 +2032,8 @@
           function draw() {
             const { sw, sh, sx, sy } = cropGeometry(c.width / c.height);
             ctx.filter = effectFilter();
-            ctx.drawImage($("wmMode").value==="repair"?cleanFrame():v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+            ctx.drawImage($("wmEnabled").checked?cleanFrame():v, sx, sy, sw, sh, 0, 0, c.width, c.height);
             ctx.filter = "none";
-            if(["auto","manual"].includes($("wmMode").value))wmClean(ctx,c.width,c.height,{sx,sy,sw,sh});
             let txt = $("captionText").value.trim();
             if (txt) {
               ctx.font = `bold ${Math.max(10, c.width * 0.055)}px sans-serif`;
@@ -2176,21 +2168,8 @@
           if (out) URL.revokeObjectURL(out);
           const filename = "kadr-" + mode + "." + ext;
           const file = new File([blob], filename, {type: blob.type.split(";")[0]});
-          zipFile = isSticker() ? await archiveSticker(file) : null;
-          const namedURL = zipFile ? await stickerDownloads.prepare(file,zipFile) : null;
-          const appleSticker = isAppleMobile() && !!zipFile;
-          if(zipFile){
-            const zipLink=$("saveZip");
-            if(namedURL){
-              zipLink.href=new URL(zipFile.name,namedURL).href;
-              zipLink.removeAttribute("download");
-            }else{
-              zipObjectURL=URL.createObjectURL(zipFile);
-              zipLink.href=zipObjectURL;zipLink.download=zipFile.name;
-            }
-            zipLink.textContent=appleSticker&&canShareFile(zipFile)?"Сохранить ZIP в «Файлы»":"Скачать ZIP";
-            show("saveZip");
-          }
+          const namedURL=isSticker()?await stickerDownloads.prepare(file):null;
+          const appleSticker=isAppleMobile()&&isSticker();
           out = URL.createObjectURL(file);
           $("download").href = namedURL || out;
           if(namedURL)$("download").removeAttribute("download");else $("download").download=filename;
@@ -2200,7 +2179,7 @@
             " · " +
             (blob.size / 1000).toFixed(1) +
             " КБ";
-          if(appleSticker){$("download").classList.add("hidden");$("download").removeAttribute("href");}
+          if(appleSticker&&canShareFile(file))$("download").classList.add("hidden");
           else show("download");
           if (mode==="circle" || mode==="sticker") {
             window.dispatchEvent(new CustomEvent("kadr-result",{detail:{mode,blob,duration:(b-a)/speed}}));
@@ -2209,7 +2188,7 @@
           }
           if(canShareFile(file)){
             shareFile=file;
-            $("shareResult").textContent=appleSticker?"Сохранить WebM через «Поделиться»":"Поделиться файлом";
+            $("shareResult").textContent=appleSticker?"Сохранить WebM в «Файлы»":"Поделиться файлом";
             show("shareResult");
           }
           if (ext !== "gif") {
@@ -2235,7 +2214,7 @@
           $("progress").value = 100;
           $("exportTitle").textContent = "Видео готово";
           const manualSave = appleSticker || isSticker() && (navigator.maxTouchPoints > 0 || matchMedia("(pointer: coarse)").matches);
-          $("exportSteps").textContent = appleSticker ? "Сохраните ZIP, затем коснитесь архива в приложении «Файлы». Внутри — "+filename+"." : manualSave ? "Нажмите «Скачать WEBM», чтобы сохранить "+filename+"." : "✓ Кодирование завершено · запускаем скачивание";
+          $("exportSteps").textContent = appleSticker&&shareFile ? "Выберите «Сохранить в Файлы» в меню iPhone. Имя файла: "+filename+"." : manualSave ? "Нажмите «Скачать WEBM», чтобы сохранить "+filename+"." : "✓ Кодирование завершено · запускаем скачивание";
           $("percent").textContent = "100%";
           show("retryDownload");
           if (!manualSave) $("download").click();
@@ -2262,6 +2241,7 @@
           $("export").disabled = false;
           show("cancel", false);
           formatMode();
+          constrain();
           applyLayout();
         }
       };
@@ -2289,6 +2269,7 @@
           ["playhead", (100 * v.currentTime) / d],
         ])
           $(id).style.left = x + "%";
+        $("strip").classList.toggle("narrow", (r-l)*$("strip").clientWidth/100<64);
         $("selection").style.left = l + "%";
         $("selection").style.width = r - l + "%";
         $("shadeL").style.left = 0;
@@ -2327,85 +2308,92 @@
               ? 59.8
               : Infinity;
       }
-      function constrain(which = "end") {
-        let d = v.duration;
+      const clampTime = (n, low, high) => Math.min(high, Math.max(low, n));
+      function setRange(a, b) {
+        const d = v.duration, gap = Math.min(d, .01), limit = limitSeconds() * speed;
+        $("start").value = a;
+        $("end").value = b;
+        $("start").min = Math.max(0, b - limit);
+        $("start").max = b - gap;
+        $("end").min = a + gap;
+        $("end").max = Math.min(d, a + limit);
+        const move = $("rangeMove");
+        move.max = Math.max(0, d - (b - a));
+        move.value = a;
+        move.disabled = busy || Number(move.max) < .001;
+        move.setAttribute("aria-valuetext", time(a));
+        sync();
+      }
+      function constrain() {
+        const d = v.duration;
         if (!Number.isFinite(d) || d <= 0) return;
-        let a = Math.max(0, Math.min(d - 0.001, Number($("start").value) || 0)),
-          b = Math.min(d, Math.max(a + 0.001, Number($("end").value) || 0));
-        let max = limitSeconds() * speed;
-        if (b - a > max) {
-          if (which === "start") b = Math.min(d, a + max);
-          else b = Math.min(d, a + max);
-        }
-        $("start").value = String(a);
-        $("end").value = String(b);
-        $("start").max = Math.max(0, b - 0.001);
-        $("end").max = Math.min(d, a + max);
-        $("end").min = a + 0.001;
-        return { a, b };
+        const gap = Math.min(d, .01), a = clampTime(Number($("start").value), 0, d-gap);
+        setRange(a, clampTime(Number($("end").value), a+gap, Math.min(d, a+limitSeconds()*speed)));
+      }
+      function previewRange(a,b,position) {
+        v.pause();
+        setRange(a,b);
+        v.currentTime = clampTime(position,0,v.duration);
+        show("download",false);
       }
       function edit(which) {
-        if (busy || !source) return;
-        let d = v.duration,
-          a = Number($("start").value) || 0,
-          b = Number($("end").value) || 0;
-        if (which === "start") {
-          a = Math.max(0, Math.min(d - 0.001, a));
-          if (a >= b) {
-            $("end").value = Math.min(
-              d,
-              a +
-                Math.min(
-                  limitSeconds() * speed,
-                  Math.max(0.01, b - (Number($("start").defaultValue) || 0)),
-                ),
-            );
-          }
-          $("start").value = a;
-        }
-        let range = constrain(which);
-        if (!range) return;
-        v.pause();
-        v.currentTime =
-          which === "start" ? range.a : Math.min(range.b, d - 0.001);
-        sync();
-        show("download", false);
+        if(busy || !source || !Number.isFinite(v.duration))return;
+        const field=$(which);
+        const value=clampTime(Number(field.value),Number(field.min),Number(field.max));
+        const a=which==="start"?value:Number($("start").value);
+        const b=which==="end"?value:Number($("end").value);
+        previewRange(a,b,value);
       }
-      for (let [id, which] of [
-        ["left", "start"],
-        ["right", "end"],
-      ]) {
-        $(id).onpointerdown = (e) => {
-          if (busy || !source) return;
-          e.preventDefault();
-          e.stopPropagation();
-          $(id).setPointerCapture(e.pointerId);
-        };
-        $(id).onpointermove = (e) => {
-          if (!$(id).hasPointerCapture(e.pointerId)) return;
-          let r = $("strip").getBoundingClientRect();
-          $(which).value = (
-            Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) *
-            v.duration
-          ).toFixed(2);
-          edit(which);
-        };
-        $(id).onkeydown = (e) => {
-          if (busy || !source || !["ArrowLeft", "ArrowRight"].includes(e.key))
-            return;
-          e.preventDefault();
-          $(which).value =
-            +$(which).value + (e.key === "ArrowLeft" ? -0.1 : 0.1);
-          edit(which);
-        };
+      function slideRange(start,length){
+        const a=clampTime(start,0,Math.max(0,v.duration-length));
+        previewRange(a,Math.min(v.duration,a+length),a);
       }
-      $("strip").onpointerdown = (e) => {
-        if (busy || !source || e.target.closest("button")) return;
-        let r = $("strip").getBoundingClientRect();
-        v.currentTime =
-          Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * v.duration;
-        sync();
+      $("rangeMove").oninput=()=>{
+        if(!busy && source)slideRange(Number($("rangeMove").value),Number($("end").value)-Number($("start").value));
       };
+      const strip=$("strip");
+      let gesture=null;
+      strip.onpointerdown=e=>{
+        if(gesture || busy || !source || !Number.isFinite(v.duration) || !e.isPrimary || e.button!==0)return;
+        const a=Number($("start").value), b=Number($("end").value);
+        const handle=e.target.closest(".handle");
+        const action=handle ? (handle.id==="left"?"start":"end") : e.target===$("selection")?"move":"seek";
+        gesture={id:e.pointerId,x:e.clientX,rect:strip.getBoundingClientRect(),a,b,action,moved:false};
+        strip.setPointerCapture(e.pointerId);
+      };
+      function applyGesture(e, g) {
+        const delta=(e.clientX-g.x)*v.duration/g.rect.width;
+        if(g.action==="move")slideRange(g.a+delta,g.b-g.a);
+        else if(g.action==="seek")v.currentTime=clampTime((e.clientX-g.rect.left)*v.duration/g.rect.width,0,v.duration);
+        else {
+          $(g.action).value=(g.action==="start"?g.a:g.b)+delta;
+          edit(g.action);
+        }
+      }
+      strip.onpointermove=e=>{
+        if(!gesture || gesture.id!==e.pointerId)return;
+        if(!gesture.moved && Math.abs(e.clientX-gesture.x)<3)return;
+        gesture.moved=true;
+        applyGesture(e,gesture);
+      };
+      strip.onpointerup=e=>{
+        if(!gesture || gesture.id!==e.pointerId)return;
+        const g=gesture;gesture=null;
+        if(g.moved)applyGesture(e,g);
+        else if(g.action==="seek" || g.action==="move")
+          v.currentTime=clampTime((e.clientX-g.rect.left)*v.duration/g.rect.width,0,v.duration);
+      };
+      strip.onpointercancel=strip.onlostpointercapture=e=>{
+        if(gesture?.id===e.pointerId)gesture=null;
+      };
+      for(const [id,field] of [["left","start"],["right","end"]]){
+        $(id).onkeydown=e=>{
+          if(busy || !source || !["ArrowLeft","ArrowRight"].includes(e.key))return;
+          e.preventDefault();
+          $(field).value=Number($(field).value)+(e.key==="ArrowLeft"?-1:1)*(e.shiftKey?1:.1);
+          edit(field);
+        };
+      }
       function setSpeed(n) {
         speed = n;
         v.playbackRate = n;
@@ -2513,13 +2501,7 @@
       function effectFilter() {
         return `brightness(${$("bright").value}) contrast(${$("contrast").value}) saturate(${$("sat").value})`;
       }
-      for(const id of ["wmMode","wmAmount","wmOriginal","wmX","wmY","wmW","wmH"])$(id).oninput=()=>{
-        show("wmManual",$("wmMode").value==="manual");
-        $("wmInfo").textContent="";
-        $("wmRange").hidden=!["rows","sides","repair"].includes($("wmMode").value);
-        $("wmRangeLabel").textContent=$("wmMode").value==="repair"?"Ширина подписи":"С каждого края";$("wmPercent").value=$("wmAmount").value+"%";
-        refreshEffects();sync();
-      };
+      $("wmEnabled").oninput=()=>{refreshEffects();sync();};
       $("wmOutro").onclick=async()=>{
         if(!source || busy)return;
         const initial=source, button=$("wmOutro"), oldEnd=$("end").value;
@@ -2635,7 +2617,7 @@
         if (busy) e.preventDefault();
       });
       $("retryButton").onclick = () => {
-        if(!busy && out && isAppleMobile() && zipFile){$("exportDialog").showModal();return;}
+        if(!busy && out && isAppleMobile() && isSticker()){$("exportDialog").showModal();return;}
         if (!busy && out && !$("download").classList.contains("hidden"))
           $("download").click();
       };
@@ -2701,25 +2683,12 @@
           cropBox.classList.remove("dragging");
         });
 
-      $("saveZip").onclick = async event=>{
-        if(forceZipDownload || !isAppleMobile() || !canShareFile(zipFile))return;
-        event.preventDefault();
-        try{await navigator.share({files:[zipFile]});}
-        catch(error){
-          if(error.name==="AbortError")return;
-          forceZipDownload=true;
-          $("saveZip").textContent="Скачать ZIP";
-          $("status").textContent="Меню «Поделиться» недоступно. Нажмите «Скачать ZIP».";
-        }
-      };
       $("shareResult").onclick = async () => {
         if (!shareFile) return;
         try {
           await navigator.share({ files: [shareFile] });
         } catch (error) {
-          if (error.name !== "AbortError")
-            $("status").textContent =
-              zipFile ? "Не удалось поделиться файлом. Сохраните ZIP и распакуйте его в «Файлах»." : "Поделиться не удалось. Сохраните файл кнопкой скачивания.";
+          if (error.name !== "AbortError") {show("download");$("status").textContent="Меню недоступно. Нажмите кнопку скачивания."; }
         }
       };
 
@@ -2740,7 +2709,7 @@
 <form id="tgCreate" hidden><label>Название набора<input id="tgPackName" maxlength="64" required></label><label>Адрес t.me/addstickers/…<input id="tgSlug" pattern="[a-zA-Z][a-zA-Z0-9_]{0,63}" maxlength="64" required></label>
 <button id="tgPublish" class="primary">Создать стикерпак</button></form></section>
 <p id="tgStatus" role="status" aria-live="polite"></p><a id="tgPackLink" target="_blank" rel="noopener noreferrer" hidden>Открыть готовый стикерпак</a>
-</dialog><script src="./codecs/media.js"></script><script src="./retouch-manual.js"></script><script src="./retouch.js"></script><script src="./outro.js"></script><script src="./telegram/ui.js" defer></script>
+</dialog><script src="./codecs/media.js"></script><script src="./retouch.js"></script><script src="./outro.js"></script><script src="./telegram/ui.js" defer></script>
 </body>
 </html>
 
