@@ -1,145 +1,162 @@
-const logoBits=Uint8Array.from(atob("AAAAAPg/AAAAAAAAAOD/AAAAAAAAAID/DwAAAAAAAAD/PwAAAAAAAAD8/wAAAAAAAADw/wcAAAAAAADA/x8AAAAAAAAA//8AAAAAAAAA/P8HAAAAAAAA8P9/AAAAAAAAwP//DwAAAAAAAP//PwAAAAAAAPz//wMAAAAAAPD//w8AAAAAAMD//z8AAAAAAP7///8AAAAAgP////8DAAAAgP////8PAAAAAP////8/AAAAAP7/////AAAAAPz/////AwAAAPj/////DwAAAOD/////PwAAAMD///8/AAAAAAD/////AAAAAAD8////AwAAAADw////DwAAAADg////PwAAAACA/////wAAAAAA/v/x/wMAAAAA+P/H/w8AAAAA4P8H/z8AAAAAgP8f/v8AAAAAAP7//P8DAAAAAPj///8PAAAAAMD///8/AAAAAAD/////AAAAAAD8////AwAAAADg////BwAAAACA////HwAAAAAA/P//fwAAAAAA4P///wAAAAAAAP///wEAAAAAAPj//wMAAAAAAMD//w8AAAAAAAD+/w8AAAAAAADg/x8AAAAAAAAA+AMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP//f/D/D8B/AP///8H/PwD/Afz//wf//wD8B/D//z/8///3H8D//////////z/////////////8///////////z//////////8P/v//f/////8/+P////z///9/4P////H/////gP///8f/////A/7//z//////H/j////8/////+D////3/////4P//////////x/+/////////3/4///////////h/////+////8H/////z////8fAAAAAAAAAAAA"),c=>c.charCodeAt(0));
-const logoEdges=[[39,3,-4],[37,4,-4],[43,4,4],[44,5,4],[42,6,4],[43,7,4],[44,8,4],[45,9,4],[46,10,4],[47,11,4],[51,12,4],[40,13,-4],[38,14,-4],[39,15,-4],[52,16,4],[53,17,4],[30,18,4],[25,19,-4],[43,19,4],[23,20,-4],[42,21,4],[31,22,4],[20,23,-4],[42,24,4],[43,25,4],[21,27,-4],[42,27,4],[43,28,4],[23,29,4],[18,30,-4],[39,30,-4],[19,31,-4],[20,32,-4],[38,32,-4],[24,33,4],[42,33,4],[25,34,4],[20,35,-4],[35,35,-4],[42,36,4],[23,38,-4],[24,39,-4],[23,41,-4],[27,42,-4],[20,53,4],[59,53,-4],[33,54,-4],[60,54,4],[4,55,-4],[22,55,-4],[40,55,4],[61,55,4],[5,56,-4],[35,56,-4],[59,56,4],[6,57,4],[21,57,4],[27,57,4],[36,57,-4],[39,57,-4],[51,57,4],[60,57,-4],[69,57,4],[7,58,-4],[28,58,4],[37,58,4],[46,58,-4],[61,58,-4],[67,58,-4],[8,59,-4],[26,59,4],[38,59,-4],[53,59,4],[6,60,4],[15,60,-4],[27,60,4],[36,60,-4],[45,60,4],[54,60,-4],[66,60,4],[7,61,-4],[22,61,-4],[37,61,4],[46,61,4],[61,61,-4],[8,62,4],[17,62,-4],[38,62,-4],[44,62,-4],[53,62,-4],[65,62,4],[6,63,-4],[24,63,4],[36,63,4],[39,63,-4],[45,63,-4],[63,63,4],[7,64,4],[16,64,-4],[25,64,4],[37,64,-4],[46,64,-4],[61,64,-4],[67,64,4],[8,65,-4],[14,65,-4],[20,65,4],[38,65,4],[44,65,-4],[59,65,4],[6,66,4],[15,66,-4],[36,66,4],[39,66,4],[45,66,-4],[60,66,-4],[7,67,4],[16,67,-4],[28,67,4],[37,67,4],[46,67,-4],[61,67,4],[67,67,4],[8,68,4],[14,68,4],[17,68,-4],[29,68,4],[38,68,4],[47,68,-4],[59,68,4],[68,68,4]];
-const alternateLogoEdges=[[24,44,-4],[22,35,4],[21,38,-4],[24,37,4],[51,18,4],[41,8,4],[30,25,4],[22,42,-4],[40,39,4],[42,28,4],[42,24,4],[22,31,4],[42,33,4],[45,12,4],[41,36,4],[40,13,-4],[20,33,-4],[40,30,-4],[40,26,-4],[38,42,4],[40,17,-4],[52,21,4],[40,21,-4],[47,14,4],[39,10,-4],[26,39,4],[39,34,-4],[19,36,-4],[43,10,4],[36,44,4],[24,29,4],[24,33,4],[38,37,-4],[21,28,-4],[31,22,4],[19,30,-4],[38,28,-4],[38,15,-4],[28,46,-4],[38,7,-4],[7,62,4],[64,64,4],[38,62,-4],[7,66,4],[54,64,-4],[25,64,4],[45,64,4],[7,70,4],[21,58,4],[38,66,-4],[60,70,-4],[4,58,-4],[60,59,-4],[15,64,-4],[66,67,4],[38,70,-4],[26,67,4],[16,67,-4],[28,70,4],[47,70,-4],[47,61,-4],[15,70,-4],[34,58,-4],[52,69,4],[66,62,4],[61,65,-4],[52,61,4],[68,70,4],[45,68,-4],[41,58,4],[27,62,4],[21,70,4],[68,60,4],[29,60,4],[36,64,-4],[36,68,-4],[36,60,-4],[20,61,4],[9,59,4],[17,62,-4]];
-const alternateLogoBits=Uint8Array.from(atob("AAAAAAAAAAAAAAAAAACAPwAAAAAAwP////8AAADg/////w8AAADg/////wAAAACA///BHwAAAAAAAAAA/wAAAAAAAAAA/AcAAAAAAAAA4B8AAAAAAAAAgH8AAAAAAAAAAP4DAAAAAAAAAPgfAAAAAAAAAOB/AAAAAAAAAID/AwAAAAAAAAD+PwAAAAAAAAD4/wEAAAAAAADg/x8AAAAAAACA//8BAAAAAAAA/v8HAAAAAAAA+P8/AAAAAAAA4P//AAAAAAD4g//9AwAAAAD4D/7HBwAAAADw//gPHAAAAADw/+M/AAAAAADA/4//AAAAAACA/z/+AwAAAAAA/v/4DwAAAAAA/P/jPwAAAAAA8P+H/wAAAAAAwP8D/gMAAAAAAP8D+A8AAAAAAP4H8D8AAAAAAPgfwP8AAAAAAMB/AP8DAAAAAAD/AfwPAAAAAAD8B/A/AAAAAADwD+D/AAAAAADAf+D/AwAAAAAA/sf/BwAAAAAA8P//HwAAAAAAwP//fwAAAAAAAP7//wAAAAAAAPD//wEAAAAAAID//wMAAAAAAAD8/wcAAAAAAADA/w8AAAAAAAAA/g8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAMADgf8YB+D8A4ADA/3kP8P8AgAMA/uM+gP8AAA4AwAP4PPDAPzgcAA/k+8CD/+F4ADz47wEP/4f3APDw/wM8PDz+AcDD/wfw+OD4BwAP/x/A44HnHwA8/P8AjweOfwDw8L8HPD443gPAw/8+8PD/OB4AD//zwIP/4XgAPPyPBw/+g8MDcOAcDhjgBw4H"),c=>c.charCodeAt(0));
-// Search in source-video coordinates, independently of the output crop.
-function createLogoRetoucher() {
-  const clean=document.createElement("canvas"), frame=clean.getContext("2d");
-  const tile=document.createElement("canvas"), ctx=tile.getContext("2d",{willReadFrequently:true});
-  const patch=document.createElement("canvas"), pc=patch.getContext("2d");
-  const scales=[1,.87,1.14,.74,1.3,1.5,.62];
-  const templates=[{raw:alternateLogoEdges,bits:alternateLogoBits},{raw:logoEdges,bits:logoBits}].flatMap(v=>scales.map(s=>({s,w:Math.ceil(74*s),h:Math.ceil(72*s),raw:v.raw,bits:v.bits,quick:v.raw.map((_,i)=>i).filter(i=>i%4===0),edges:v.raw.map(([x,y,d])=>[Math.round(x*s),Math.round(y*s),Math.sign(d)*Math.max(1,Math.round(Math.abs(d)*s))])})));
-  let previous=[],lastScan=-Infinity,lastTime=-Infinity,lastSource="",lastW=0,lastH=0;
-  function grayOf(data) {
-    const g=new Uint8Array(data.length/4);
-    for(let i=0;i<g.length;i++)g[i]=(data[i*4]+2*data[i*4+1]+data[i*4+2])>>2;
-    return g;
-  }
-  function evaluate(g,w,h,t,x,y,quick=false) {
-    if(x<5||y<0||x+t.w+5>=w||y+t.h>=h)return -Infinity;
-    let a=0,b=0,na=0,nb=0;
-    const es=t.edges, n=quick?t.quick.length:es.length;
-    for(let i=0;i<n;i++){
-      const j=quick?t.quick[i]:i,[ex,ey,d]=es[j];
-      const p=(y+ey)*w+x+ex;
-      const v=Math.max(-80,Math.min(80,g[p]-g[p+d]));
-      if(t.raw[j][1]<50){a+=v;na++;}else{b+=v;nb++;}
+/* Local video retouch. Detection runs on normalized coordinates; reconstruction
+   is limited to a small native-resolution region. No uploads or external CDN. */
+const KADR_LOGO_PAIRS=[[27,39,3,-3],[46,12,3,-3],[24,41,-3,3],[27,43,-3,3],[50,15,3,-3],[22,37,-3,3],[53,17,3,-3],[43,7,3,-3],[31,22,3,-3],[31,40,0,-4],[43,34,4,0],[50,19,0,4],[43,29,4,0],[31,44,-3,3],[43,25,4,0],[25,35,4,0],[47,17,0,4],[40,18,-4,0],[40,12,-4,0],[40,32,-4,0],[43,21,4,0],[40,23,-4,0],[40,27,-4,0],[21,33,-4,0],[35,40,-3,-3],[24,25,-3,-3],[22,28,-3,-3],[26,28,3,3],[9,57,0,-4],[67,67,-3,3],[22,68,0,4],[8,61,4,0],[61,68,3,3],[61,57,4,0],[55,65,-4,0],[39,57,0,-4],[28,67,4,0],[8,67,-4,0],[5,57,0,-4],[65,63,4,0],[47,66,3,-3],[39,68,3,3],[39,64,3,3],[47,61,3,3],[35,57,-4,0],[61,62,3,-3],[53,68,-3,-3],[26,64,4,0],[17,68,0,4],[53,60,3,-3],[22,57,3,-3],[28,60,3,-3],[17,64,-4,0],[17,57,0,-4],[22,62,-3,-3],[67,60,0,-4]];
+const KADR_LOGO_COLORS=[[36,38,1],[25,23,1],[23,25,1],[21,27,1],[39,7,1],[39,18,1],[20,30,1],[39,21,1],[39,10,1],[45,27,-1],[45,24,-1],[45,30,-1],[27,32,-1],[45,38,-1],[27,29,-1],[41,43,-1],[45,33,-1],[39,45,-1]];
+const KADR_LOGO_MASK=Uint8Array.from(atob("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgfwAAAAAAAAAA/wcAAAAAAAAA+H8AAAAAAAAAwP8DAAAAAAAAAP4/AAAAAAAAAPD/AQAAAAAAAID/HwAAAAAAAAD8/wEAAAAAAADg/x8AAAAAAAAA//8HAAAAAAAA+P9/AAAAAAAAwP//DwAAAAAAAP7/fwAAAAAAAPD//wcAAAAAAIf//z8AAAAAAP/9//8BAAAAAP7///8PAAAAAPj///9/AAAAAPD/////AwAAAMD/////HwAAAAD//////wAAAAD4/////wcAAADg////Dw8AAAAA////fwAAAAAA/P///wMAAAAA4P///x8AAAAAAP////8AAAAAAPj///8DAAAAAMD///8fAAAAAAD/f/D/AAAAAAD4/8H/BwAAAADA/w/+PwAAAAAA/H/8/wEAAAAA4P/3/w8AAAAAAP///38AAAAAAPj///8DAAAAAMD///8fAAAAAAD+////AAAAAADA////BwAAAAAA/P//PwAAAAAAwP///wAAAAAAAPz//wMAAAAAAMD//x8AAAAAAAD8/z8AAAAAAACA//8BAAAAAAAA8P8BAAAAAAAAgP8PAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8H3gA/w8AfADw//8P/P8B8AeA//9/4P8PgD8A/P//g/9/APwB4P//H/z///cPAP//////////f/j//////////wP//////////x/w9////P///3+Av///4/////8B/P3/D/////8H4O//f/j/8/8/AH///8f/////A/j7/z/+////P8Df///j/////wH+/v8//////x/w9///+f////+Av///z9////8H/P3/f/78v78/wM//+fGD//z4AQAAAAAAAAAAAAAAAAAAAAAAAAA="),c=>c.charCodeAt(0));
+const kadrClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function createKadrDetector(){
+  const scales=[1,.85,1.15,.7,1.35,1.55,.55,1.8];
+  function detect(rgba,w,h,previous){
+    const gray=new Uint8Array(w*h),cyan=new Int16Array(w*h),pink=new Int16Array(w*h);
+    for(let i=0,p=0;i<gray.length;i++,p+=4){
+      const r=rgba[p],g=rgba[p+1],b=rgba[p+2];
+      gray[i]=(r+2*g+b)>>2;cyan[i]=Math.min(g,b)-r;pink[i]=r-Math.max(g,b);
     }
-    const aa=a/Math.max(1,na),bb=b/Math.max(1,nb);
-    return Math.min(aa,bb)*.65+(aa+bb)*.175;
-  }
-  function find(g,w,h,right,prior,full) {
-    let best=null,score=12;
-    function refine(t,x,y,radius=2) {
-      for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
-        const v=evaluate(g,w,h,t,x+dx,y+dy);
-        if(v>score){score=v;best={x:x+dx,y:y+dy,t,score:v};}
+    const templates=scales.map(s=>({
+      s,size:Math.round(75*s),
+      pairs:KADR_LOGO_PAIRS.map(([x,y,dx,dy])=>[Math.round(y*s)*w+Math.round(x*s),Math.round((y+dy)*s)*w+Math.round((x+dx)*s)]),
+      colors:KADR_LOGO_COLORS.map(([x,y,sign])=>[Math.round(y*s)*w+Math.round(x*s),sign])
+    }));
+    function score(t,x,y,quick){
+      if(x<0||y<0||x+t.size>w||y+t.size>h)return -Infinity;
+      const p=y*w+x, step=quick?4:1;let a=0,b=0,c=0;
+      for(let j=0;j<56;j+=step){
+        const q=t.pairs[j],d=kadrClamp(gray[p+q[0]]-gray[p+q[1]],-80,80);
+        if(j<28)a+=d;else b+=d;
+      }
+      a/=28/step;b/=28/step;
+      if(quick&&(a<7||b<7))return -Infinity;
+      const cs=quick?3:1;
+      for(let j=0;j<18;j+=cs){const q=t.colors[j];c+=kadrClamp((q[1]>0?cyan:pink)[p+q[0]],-30,90);}
+      c/=18/cs;
+      if(!quick&&(a<12||b<12||(c<8&&Math.min(a,b)<36)))return -Infinity;
+      return Math.min(a,b)*.7+(a+b)*.15+kadrClamp(c,0,65)*.32;
+    }
+    let best=null,high=38;
+    function refine(t,x,y,r){
+      for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+        const s=score(t,x+dx,y+dy,false);
+        if(s>high){high=s;best={x:x+dx,y:y+dy,s:t.s,score:s,right:x+dx>w/2};}
       }
     }
-    if(prior){
-      refine(prior.t,prior.x,prior.y,3);
-      if(best&&score>=15)return best;
-    }
-    if(!full)return best;
-    // Keep only strong coarse matches, then refine at individual pixel precision.
-    const candidates=[];
-    function offer(t,x,y,q){
-      if(candidates.length>=30&&q<=candidates[candidates.length-1].q)return;
-      candidates.push({t,x,y,q});candidates.sort((a,b)=>b.q-a.q);
-      if(candidates.length>30)candidates.pop();
+    if(previous){
+      const t=templates.find(t=>t.s===previous.s);
+      if(t){
+        const stable=score(t,previous.x,previous.y,false);
+        if(stable>=48)return {...previous,score:stable};
+        refine(t,previous.x,previous.y,3);
+        if(high>=48)return best;
+      }
     }
     for(const t of templates){
-      const minX=right?Math.max(5,w-t.w-135):5;
-      const maxX=right?w-t.w-6:Math.min(65,w-t.w-6);
-      for(let y=0;y<h-t.h;y+=3)for(let x=minX;x<=maxX;x+=3){
-        const q=evaluate(g,w,h,t,x,y,true);
-        if(q>=5)offer(t,x,y,q);
+      if(t.size>w||t.size>h)continue;
+      for(const right of [false,true]){
+        const lo=right?Math.max(0,w-t.size-145):0,hi=right?w-t.size:Math.min(w-t.size,105);
+        const candidates=[];
+        for(let y=0;y<=h-t.size;y+=3)for(let x=lo;x<=hi;x+=3){
+          const q=score(t,x,y,true);
+          if(q<18||!Number.isFinite(q))continue;
+          if(candidates.length>=5&&q<=candidates[4].q)continue;
+          candidates.push({x,y,q});candidates.sort((a,b)=>b.q-a.q);if(candidates.length>5)candidates.pop();
+        }
+        for(const v of candidates)refine(t,v.x,v.y,2);
       }
     }
-    for(const c of candidates)refine(c.t,c.x,c.y);
-    return best&&best.score>=15?best:null;
+    return best;
   }
-  function repair(data,g,w,h,hit,left,unit) {
-    const {x:ox,y:oy,t}=hit,s=t.s;
-    const mask=new Uint8Array(w*h);
-    const x0=Math.max(0,ox-3),x1=Math.min(w,ox+t.w+3);
-    const y0=Math.max(0,oy-3),y1=Math.min(h,oy+Math.ceil(100*s)+3);
-    // Dilate the logo silhouette slightly to include antialiasing and chromatic edges.
-    for(let y=y0;y<Math.min(y1,oy+t.h+3);y++)for(let x=x0;x<x1;x++){
-      const tx=Math.round((x-ox)/s),ty=Math.round((y-oy)/s);
-      let on=false;
-      for(let dy=-2;dy<=2&&!on;dy++)for(let dx=-2;dx<=2;dx++){
-        const a=tx+dx,b=ty+dy;
-        if(a<0||a>=74||b<0||b>=72)continue;
-        const n=b*74+a;
-        if(t.bits[n>>3]&(1<<(n%8))){on=true;break;}
-      }
-      if(on)mask[y*w+x]=1;
+  return detect;
+}
+function createLogoRetoucher(){
+  const clean=document.createElement("canvas"), frame=clean.getContext("2d",{willReadFrequently:true});
+  const sample=document.createElement("canvas"), sc=sample.getContext("2d",{willReadFrequently:true});
+  const detect=createKadrDetector();
+  let hit=null,lastTime=-Infinity,lastScan=-Infinity,lastSource="",lastW=0,lastH=0,learned=null;
+  function repair(vw,vh,u,hit){
+    const s=hit.s, right=hit.right, ox=hit.x*u,oy=hit.y*u, k=s*u;
+    const px=Math.max(0,Math.floor(ox-(right?112:5)*k)-8),py=Math.max(0,Math.floor(oy)-8);
+    const ex=Math.min(vw,Math.ceil(ox+(right?80:185)*k)+8),ey=Math.min(vh,Math.ceil(oy+106*k)+8);
+    const w=ex-px,h=ey-py;if(w<3||h<3)return;
+    const image=frame.getImageData(px,py,w,h),src=image.data, mask=new Uint8Array(w*h);
+    const gray=new Uint8Array(w*h);
+    for(let i=0;i<gray.length;i++)gray[i]=(src[i*4]+2*src[i*4+1]+src[i*4+2])>>2;
+    const lx=(ox-px)/k,ly=(oy-py)/k;
+    const mark=(x,y,r=1)=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const a=x+dx,b=y+dy;if(a>=0&&a<w&&b>=0&&b<h)mask[b*w+a]=1;}};
+    const rad=Math.max(1,Math.round(k*1.4));
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const tx=Math.round(x/k-lx),ty=Math.round(y/k-ly);
+      if(tx>=0&&tx<75&&ty>=0&&ty<75){const n=ty*75+tx;if(KADR_LOGO_MASK[n>>3]&(1<<(n%8)))mark(x,y,rad);}
     }
-    // The username can be wider than the logo. Detect its bright strokes rather
-    // than painting a solid rectangle over the underlying video.
-    const ax0=Math.max(1,ox-Math.round(8*s)),ax1=Math.min(w-1,ox+Math.round(210*s));
-    const ay0=Math.max(1,oy+Math.round(70*s)),ay1=Math.min(h-1,oy+Math.round(100*s));
-    // Right-aligned usernames extend to the left of the wordmark.
-    const right=hit.right;
-    const lx=right?Math.max(1,ox-Math.round(160*s)):ax0;
-    const rx=right?Math.min(w-1,ox+t.w+Math.round(10*s)):ax1;
-    for(let y=ay0;y<ay1;y++)for(let x=lx;x<rx;x++){
-      const i=y*w+x;
-      const d=Math.max(2,Math.round(3*s));
-      const neighbors=[g[y*w+Math.max(0,x-d)],g[y*w+Math.min(w-1,x+d)],g[Math.max(0,y-d)*w+x],g[Math.min(h-1,y+d)*w+x]];
-      if(g[i]>=125&&g[i]-Math.min(...neighbors)>20){
-        for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)mask[(y+dy)*w+x+dx]=1;
+    // Learn the account glyphs from high-contrast dark frames. Right and left
+    // versions share the same username but use different text alignment.
+    const start=right?-110:0,end=right?76:185;
+    const ink=[];let dark=0,total=0,minX=Infinity,maxX=-Infinity;
+    for(let ty=75;ty<=104;ty++)for(let tx=start;tx<end;tx++){
+      const x=Math.round((lx+tx)*k),y=Math.round((ly+ty)*k);
+      if(x<1||x>=w-1||y<1||y>=h-1)continue;
+      const g=gray[y*w+x];total++;if(g<55)dark++;
+      if(g>105){ink.push([tx,ty]);minX=Math.min(minX,tx);maxX=Math.max(maxX,tx);}
+    }
+    if(total&&dark/total>.77&&ink.length>25&&ink.length<total*.32&&maxX-minX>=20&&maxX-minX<170&&hit.score>=65){
+      learned={points:ink.map(([x,y])=>[x-minX,y]),width:maxX-minX};
+    }
+    if(learned){
+      const anchor=right?73:3;
+      for(const [x,y] of learned.points){
+        // Stored points are left-aligned canonically, regardless of where learned.
+        const tx=anchor+x-(right?learned.width:0);
+        mark(Math.round((lx+tx)*k),Math.round((ly+y)*k),Math.max(1,Math.round(2*k)));
+      }
+    } else {
+      // Conservative fallback: only bright, locally contrasting text strokes.
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const ty=y/k-ly,tx=x/k-lx;
+        if(ty<75||ty>104||tx<start||tx>=end)continue;
+        const i=y*w+x,d=Math.max(2,Math.round(3*k));
+        const near=Math.min(gray[y*w+Math.max(0,x-d)],gray[y*w+Math.min(w-1,x+d)],gray[Math.max(0,y-d)*w+x],gray[Math.min(h-1,y+d)*w+x]);
+        if(gray[i]>125&&gray[i]-near>27)mark(x,y,rad);
       }
     }
-    // Work on a separate transparent patch; all pixels outside the mask are untouched.
-    const out=pc.createImageData(w,h),dst=out.data,src=data.data;
-    const loX=Math.min(x0,lx-1),hiX=Math.max(x1,rx+1);
-    for(let y=Math.max(0,y0);y<y1;y++)for(let x=Math.max(0,loX);x<Math.min(w,hiX);x++){
-      const i=y*w+x;if(!mask[i])continue;
-      let l=x,r=x,u=y,b=y;
+    // Seed covered pixels from the surrounding unmasked pixels, then perform
+    // bounded edge-aware harmonic inpainting. No changes outside the mask.
+    const ids=[], work=new Float32Array(src.length);
+    work.set(src);
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      const i=y*w+x;if(!mask[i])continue;ids.push(i);
+      let l=x,r=x,t=y,b=y;
       while(l>0&&mask[y*w+l])l--;while(r<w-1&&mask[y*w+r])r++;
-      while(u>0&&mask[u*w+x])u--;while(b<h-1&&mask[b*w+x])b++;
-      const ids=[y*w+l,y*w+r,u*w+x,b*w+x];
-      const ds=[x-l,r-x,y-u,b-y];
-      let total=0,rr=0,gg=0,bb=0;
-      for(let j=0;j<4;j++){if(mask[ids[j]])continue;const weight=1/Math.max(1,ds[j]*ds[j]),p=ids[j]*4;total+=weight;rr+=src[p]*weight;gg+=src[p+1]*weight;bb+=src[p+2]*weight;}
-      if(total){const p=i*4;dst[p]=rr/total;dst[p+1]=gg/total;dst[p+2]=bb/total;dst[p+3]=255;}
+      while(t>0&&mask[t*w+x])t--;while(b<h-1&&mask[b*w+x])b++;
+      const ns=[y*w+l,y*w+r,t*w+x,b*w+x],ds=[x-l,r-x,y-t,b-y];
+      let total=0;const sum=[0,0,0];
+      for(let j=0;j<4;j++){if(mask[ns[j]])continue;const q=1/Math.max(1,ds[j]*ds[j]);total+=q;for(let c=0;c<3;c++)sum[c]+=q*src[4*ns[j]+c];}
+      if(total)for(let c=0;c<3;c++)work[i*4+c]=sum[c]/total;
     }
-    patch.width=w;patch.height=h;pc.putImageData(out,0,0);
-    frame.drawImage(patch,left,0,w*unit,h*unit);
+    for(let iter=0;iter<10;iter++)for(let n=0;n<ids.length;n++){
+      const i=ids[iter%2?ids.length-1-n:n],x=i%w,y=Math.floor(i/w);
+      const neighbors=[y*w+Math.max(0,x-1),y*w+Math.min(w-1,x+1),Math.max(0,y-1)*w+x,Math.min(h-1,y+1)*w+x];
+      for(let c=0;c<3;c++){let a=0;for(const j of neighbors)a+=work[j*4+c];work[4*i+c]=a*.25;}
+    }
+    for(const i of ids)for(let c=0;c<3;c++)src[i*4+c]=work[i*4+c];
+    frame.putImageData(image,px,py);
   }
-  return function retouch(video) {
-    const vw=video.videoWidth,vh=video.videoHeight;
-    if(!vw||!vh)return clean;
-    const source=video.currentSrc||video.src||"";
-    const time=video.currentTime||0;
+  return function retouch(video){
+    const vw=video.videoWidth,vh=video.videoHeight;if(!vw||!vh||video.readyState<2)return clean;
+    const source=video.currentSrc||video.src||"",time=video.currentTime||0;
     if(vw!==lastW||vh!==lastH||source!==lastSource){
       clean.width=vw;clean.height=vh;lastW=vw;lastH=vh;lastSource=source;
-      previous=[];lastScan=-Infinity;lastTime=-Infinity;
+      hit=null;learned=null;lastTime=-Infinity;lastScan=-Infinity;
     }
-    const seek=time<lastTime-.01||Math.abs(time-lastTime)>.5;
-    if(seek){previous=[];lastScan=-Infinity;}
-    if(time===lastTime&&!seek)return clean;
-    frame.drawImage(video,0,0,vw,vh);
+    if(time===lastTime)return clean;
+    if(time<lastTime||time-lastTime>.5){hit=null;lastScan=-Infinity;}
     lastTime=time;
-    const unit=Math.min(vw,vh)/576;
-    const h=Math.round(vh/unit),w=Math.min(Math.floor(vw/unit),245);
-    if(h<72||w<90)return clean;
-    // Throttle global scans when the watermark is not visible; track the
-    // last position on intervening frames. A missed track triggers a new scan.
-    const full=time-lastScan>=.20||!Number.isFinite(lastScan);
-    if(!full&&!previous.some(Boolean))return clean;
-    const next=[];
-    for(let side=0;side<2;side++){
-      const right=side===1,left=right?vw-w*unit:0;
-      tile.width=w;tile.height=h;ctx.drawImage(video,left,0,w*unit,vh,0,0,w,h);
-      const data=ctx.getImageData(0,0,w,h),g=grayOf(data.data);
-      const hit=find(g,w,h,right,previous[side],full||!!previous[side]);
-      next[side]=hit;
-      if(hit){hit.right=right;repair(data,g,w,h,hit,left,unit);}
-    }
-    previous=next;if(full)lastScan=time;
+    frame.drawImage(video,0,0,vw,vh);
+    const u=Math.min(vw,vh)/576,w=Math.round(vw/u),h=Math.round(vh/u);
+    if(w>4096||h>4096)return clean;
+    if(!hit&&time-lastScan<.1)return clean;
+    if(sample.width!==w||sample.height!==h){sample.width=w;sample.height=h;}
+    sc.drawImage(video,0,0,w,h);
+    const data=sc.getImageData(0,0,w,h).data;
+    hit=detect(data,w,h,hit);lastScan=time;
+    if(hit)repair(vw,vh,u,hit);
     return clean;
   };
 }
