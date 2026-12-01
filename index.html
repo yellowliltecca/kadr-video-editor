@@ -2592,13 +2592,29 @@ function wmRegion(){
 function wmClean(ctx,W,H,g){
  let r=wmRegion();if(!r)return false;
  let x=Math.max(0,Math.floor((r.x*v.videoWidth-g.sx)/g.sw*W)),y=Math.max(0,Math.floor((r.y*v.videoHeight-g.sy)/g.sh*H)),right=Math.min(W,Math.ceil(((r.x+r.w)*v.videoWidth-g.sx)/g.sw*W)),bottom=Math.min(H,Math.ceil(((r.y+r.h)*v.videoHeight-g.sy)/g.sh*H));if(right-x<2||bottom-y<2)return false;
- let l=Math.max(0,x-3),t=Math.max(0,y-3),rw=Math.min(W,right+3)-l,rh=Math.min(H,bottom+3)-t,im=ctx.getImageData(l,t,rw,rh),d=im.data,mask=new Uint8Array(rw*rh);
- for(let j=y-t;j<bottom-t;j++)for(let i=x-l;i<right-l;i++){let p=(j*rw+i)*4;if(wmIsMarkPixel(d[p],d[p+1],d[p+2]))mask[j*rw+i]=1;}
- let grown=mask.slice();for(let j=1;j<rh-1;j++)for(let i=1;i<rw-1;i++)if(mask[j*rw+i])for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)grown[(j+dy)*rw+i+dx]=1;mask=grown;
- let original=d.slice(),changed=false;for(let j=y-t;j<bottom-t;j++)for(let i=x-l;i<right-l;i++)if(mask[j*rw+i]){let sums=[0,0,0],total=0;for(let [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])for(let q=1;q<=Math.max(rw,rh);q++){let ii=i+dx*q,jj=j+dy*q;if(ii<0||jj<0||ii>=rw||jj>=rh)break;if(mask[jj*rw+ii])continue;let p=(jj*rw+ii)*4,w=1/q;for(let z=0;z<3;z++)sums[z]+=original[p+z]*w;total+=w;break;}if(total){let p=(j*rw+i)*4;for(let z=0;z<3;z++)d[p+z]=sums[z]/total;changed=true;}}
- if(changed)ctx.putImageData(im,l,t);return changed;
+ const l=Math.max(0,x-6),t=Math.max(0,y-6),rw=Math.min(W,right+6)-l,rh=Math.min(H,bottom+6)-t,im=ctx.getImageData(l,t,rw,rh),d=im.data,n=rw*rh;
+ const mask=new Uint8Array(n),seed=new Uint8Array(n),dist=new Uint16Array(n),queue=new Int32Array(n);dist.fill(65535);
+ // Reject broad flat background: retain high contrast mark pixels and their narrow halo.
+ for(let j=Math.max(1,y-t);j<Math.min(rh-1,bottom-t);j++)for(let i=Math.max(1,x-l);i<Math.min(rw-1,right-l);i++){
+ let p=(j*rw+i)*4;if(!wmIsMarkPixel(d[p],d[p+1],d[p+2]))continue;
+ let edge=0;for(let off of [-1,1,-rw,rw]){let q=p+off*4;edge=Math.max(edge,(Math.abs(d[p]-d[q])+Math.abs(d[p+1]-d[q+1])+Math.abs(d[p+2]-d[q+2]))/3);}if(edge>25)seed[j*rw+i]=1;
+ }
+ const radius=Math.max(1,Math.min(3,Math.round(W/400)));
+ let count=0;for(let j=y-t;j<bottom-t;j++)for(let i=x-l;i<right-l;i++)if(seed[j*rw+i])for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){let xx=i+dx,yy=j+dy;if(xx<x-l||xx>=right-l||yy<y-t||yy>=bottom-t||dx*dx+dy*dy>radius*radius+1)continue;let k=yy*rw+xx;if(!mask[k]){mask[k]=1;count++;}}
+ if(!count||count>(right-x)*(bottom-y)*.65)return false;
+ // Inward front propagation with isotropic local weights, instead of long horizontal/vertical rays.
+ let head=0,tail=0;for(let k=0;k<n;k++)if(!mask[k]){dist[k]=0;queue[tail++]=k;}
+ const dirs=[[-1,0],[1,0],[0,-1],[0,1]];
+ while(head<tail){let k=queue[head++],i=k%rw,j=Math.floor(k/rw);for(const [dx,dy] of dirs){let xx=i+dx,yy=j+dy;if(xx<0||yy<0||xx>=rw||yy>=rh)continue;let q=yy*rw+xx;if(dist[q]!==65535)continue;dist[q]=dist[k]+1;queue[tail++]=q;}}
+ for(let z=0;z<tail;z++){let k=queue[z];if(!mask[k])continue;let i=k%rw,j=Math.floor(k/rw),sum=[0,0,0],total=0;
+ for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){let xx=i+dx,yy=j+dy;if(xx<0||yy<0||xx>=rw||yy>=rh||(!dx&&!dy))continue;let q=yy*rw+xx;if(dist[q]>=dist[k])continue;let w=1/(dx*dx+dy*dy);for(let c=0;c<3;c++)sum[c]+=d[q*4+c]*w;total+=w;}
+ if(total)for(let c=0;c<3;c++)d[k*4+c]=sum[c]/total;
+ }
+ // Relax only reconstructed pixels; original surroundings remain untouched.
+ for(let pass=0;pass<4;pass++){let prev=d.slice();for(let z=0;z<tail;z++){let k=queue[z];if(!mask[k])continue;let i=k%rw,j=Math.floor(k/rw);for(let c=0;c<3;c++){let sum=0,w=0;for(const [dx,dy] of dirs){let xx=i+dx,yy=j+dy;if(xx<0||yy<0||xx>=rw||yy>=rh)continue;sum+=prev[(yy*rw+xx)*4+c];w++;}if(w)d[k*4+c]=sum/w;}}}
+ ctx.putImageData(im,l,t);return true;
 }
-function wmRefresh(){let c=$('wmPreview'),enabled=$('wmEnabled').checked;show('wmOptions',enabled);show('wmManual',enabled&&$('wmMode').value==='manual');let active=enabled&&!$('wmOriginal').checked&&source&&v.readyState>=2&&!busy;show('wmPreview',!!active);if(!active)return;let box=$('viewbox'),w=Math.max(2,Math.round(box.clientWidth)),h=Math.max(2,Math.round(box.clientHeight));if(c.width!==w)c.width=w;if(c.height!==h)c.height=h;let ctx=c.getContext('2d',{willReadFrequently:true}),g=cropGeometry(w/h);ctx.filter=effectFilter();ctx.drawImage(v,g.sx,g.sy,g.sw,g.sh,0,0,w,h);ctx.filter='none';let found=wmClean(ctx,w,h,g);$('wmInfo').textContent=found?'Область обработана. Проверьте предпросмотр.':'Область не найдена или вне кадра. Попробуйте ручную настройку.';}
+function wmRefresh(){let c=$('wmPreview'),enabled=$('wmEnabled').checked;show('wmOptions',enabled);show('wmManual',enabled&&$('wmMode').value==='manual');let active=enabled&&!$('wmOriginal').checked&&source&&v.readyState>=2&&!busy;show('wmPreview',!!active);if(!active)return;let box=$('viewbox'),w=Math.max(2,Math.round(box.clientWidth)),h=Math.max(2,Math.round(box.clientHeight));if(c.width!==w)c.width=w;if(c.height!==h)c.height=h;let ctx=c.getContext('2d',{willReadFrequently:true}),g=cropGeometry(w/h);ctx.filter=effectFilter();ctx.drawImage(v,g.sx,g.sy,g.sw,g.sh,0,0,w,h);ctx.filter='none';let found=wmClean(ctx,w,h,g);$('wmInfo').textContent=found?'Область обработана. Проверьте предпросмотр.':'Знак не найден или область слишком неоднозначна. Кадр оставлен без изменений.';}
 for(const id of ['wmEnabled','wmMode','wmX','wmY','wmW','wmH','wmOriginal'])$(id).addEventListener('input',()=>{wmRefresh();if(id!=='wmOriginal'){show('download',false);show('resultPreview',false);}});
 for(const event of ['seeked','loadeddata','pause'])v.addEventListener(event,wmRefresh);
 window.addEventListener('resize',wmRefresh);
