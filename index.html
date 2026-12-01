@@ -15,13 +15,13 @@
         margin: 0;
         background: #edf3f9;
         color: #142235;
-        font:
-          14px -apple-system,
-          BlinkMacSystemFont,
-          Segoe UI,
-          sans-serif;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-size: 14px;
+        font-weight: 400;
       }
+      b, strong, h1, h2, h3 { font-weight: 400; }
       button,
+      textarea,
       input,
       select {
         font: inherit;
@@ -52,13 +52,6 @@
         border-radius: 4px;
         vertical-align: -2px;
         margin-right: 8px;
-      }
-      .tag {
-        background: #e8f4ff;
-        color: #1683dc;
-        border-radius: 8px;
-        padding: 6px 10px;
-        font-size: 12px;
       }
       .privacy {
         margin-left: auto;
@@ -149,7 +142,7 @@
       .primary {
         border-radius: 10px;
         padding: 12px 15px;
-        font-weight: 600;
+        font-weight: 400;
       }
       .secondary {
         background: #edf5fc;
@@ -289,7 +282,7 @@
         transform: translateX(-50%);
         cursor: ew-resize;
         z-index: 3;
-        font-weight: bold;
+        font-weight: 400;
         padding: 0;
       }
       .playhead {
@@ -345,7 +338,7 @@
       .speeds button.active {
         background: #d6eaff;
         color: #0876cf;
-        font-weight: 700;
+        font-weight: 400;
       }
       input[type="number"],
       select {
@@ -632,7 +625,7 @@
         right: 5%;
         text-align: center;
         color: white;
-        font-weight: 700;
+        font-weight: 400;
         font-size: clamp(16px, 3vw, 34px);
         text-shadow: 0 2px 5px black;
         pointer-events: none;
@@ -755,7 +748,7 @@
       .modalBody #download {
         background: #1685e8;
         color: white;
-        font-weight: 700;
+        font-weight: 400;
         padding: 14px;
       }
       .dark dialog {
@@ -824,7 +817,7 @@
         gap: 6px;
       }
       .formatTop label {
-        font-weight: 600;
+        font-weight: 400;
       }
       .formatTop small {
         line-height: 1.35;
@@ -908,7 +901,7 @@
         }
         .tools {
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 3px;
         }
         .tool {
@@ -1001,18 +994,12 @@
 #strip.narrow .handle{min-height:0;height:52%}
 #strip.narrow #left{top:0;bottom:auto}#strip.narrow #right{top:auto;bottom:0}
 
-#tgDialog form,#tgDialog section{display:grid;gap:10px;margin:12px 0}
-#tgDialog [hidden]{display:none!important}
-#tgDialog label{display:grid;gap:4px}#tgDialog input{padding:10px;min-width:0;width:100%;border:1px solid #8797a8;border-radius:8px;background:inherit;color:inherit}
-#tgDialog canvas{max-width:100%;height:auto;justify-self:center}
-#tgDialog p{margin:4px 0}#tgItems>div{display:grid;grid-template-columns:1fr 72px auto;align-items:center;gap:6px;margin-block:6px}
-#tgItems label{font-size:12px}#tgStatus{overflow-wrap:anywhere}
 </style>
   </head>
   <body>
     <header>
-      <b class="brand"><i></i>Кадр</b><span class="tag">0.21</span
-      ><button id="tgOpen" class="secondary">Telegram</button><button id="theme" class="secondary" style="margin-left: auto">
+      <b class="brand"><i></i>Кадр</b>
+      <button id="theme" class="secondary" style="margin-left: auto">
         Тема</button
       ><span class="privacy" style="margin-left: 0"
         >Обработка на устройстве</span
@@ -1023,14 +1010,7 @@
         <aside class="panel side" aria-label="Инструменты">
           <small>ИНСТРУМЕНТЫ</small>
           <div class="tools" id="tools">
-            <button class="tool active" aria-pressed="true" data-mode="trim">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="6" cy="6" r="3" />
-                <circle cx="6" cy="18" r="3" />
-                <path d="M8 8l12 12M8 16L20 4" />
-              </svg>
-              <div><b>Обрезать</b><small>Нужный фрагмент</small></div></button
-            ><button class="tool" aria-pressed="false" data-mode="compress">
+            <button class="tool active" aria-pressed="true" data-mode="compress">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M12 3v16m-6-6 6 6 6-6" />
               </svg>
@@ -1050,14 +1030,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 3h13l4 4v10l-4 4H4zM17 3v5h4" />
               </svg>
-              <div><b>Видеостикер</b><small>WebM · VP9</small></div></button
-            ><button class="tool" aria-pressed="false" data-mode="emoji">
-              <svg viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M8 14q4 5 8 0M9 9h.01M15 9h.01" />
-              </svg>
-              <div><b>Видеоэмодзи</b><small>100 × 100 · VP9</small></div>
-            </button>
+              <div><b>Видеостикер</b><small>WebM · VP9</small></div></button>
           </div>
           <p class="muted">Файлы остаются на вашем устройстве.</p>
         </aside>
@@ -1069,7 +1042,7 @@
           <section class="panel">
             <div class="line">
               <div>
-                <h2 id="heading">Обрезка видео</h2>
+                <h2 id="heading">Сжатие видео</h2>
                 <small>Выберите фрагмент и настройте скорость.</small>
               </div>
               <button class="secondary hidden" id="replace">Другой файл</button>
@@ -1346,7 +1319,7 @@
         </button>
       </div>
       <div class="modalBody">
-        <button id="tgResult" class="primary hidden">Telegram</button><button id="shareResult" class="secondary hidden">
+        <button id="shareResult" class="secondary hidden">
           Поделиться файлом</button
         ><a id="download" class="hidden" download>Скачать результат</a>
         <div class="exportSteps" id="exportSteps">
@@ -1370,28 +1343,24 @@
     <script src="./sticker-download.js?v=21"></script>
     <script>
       function isSticker() {
-        return mode === "sticker" || mode === "emoji";
+        return mode === "sticker";
       }
       const $ = (id) => document.getElementById(id),
         v = $("video");
       let speed = 1,
-        mode = "trim",
+        mode = "compress",
         source = null,
         out = null,
         busy = false,
         stop = false;
       let shareFile = null;
       const titles = {
-        trim: "Обрезка видео",
         compress: "Сжатие видео",
         circle: "Видеокружочек",
         gif: "GIF-анимация",
         sticker: "Видеостикер",
-        emoji: "Видеоэмодзи",
       };
       const hints = {
-        emoji: "WebM VP9 · 100 × 100 · до 3 секунд · без звука · до 256 КБ",
-        trim: "Экспорт выбранного фрагмента.",
         compress:
           "Уменьшение разрешения и битрейта. Итоговый размер зависит от видео.",
         circle:
@@ -1404,7 +1373,6 @@
         $(id).classList.toggle("hidden", !on);
         if (id === "download" && !on) {
           stickerDownloads.clear();shareFile=null;
-          window.dispatchEvent(new Event("kadr-clear"));show("tgResult",false);
           show("shareResult", false);
           if (out) {
             $("resultPreview").pause();
@@ -1427,7 +1395,7 @@
       }
       function sourceArea(){return {x:0,y:0,width:v.videoWidth,height:v.videoHeight};}
       function outputRatio() {
-        return ["circle", "sticker", "emoji"].includes(mode)
+        return ["circle", "sticker"].includes(mode)
           ? 1
           : $("ratio").value === "original"
             ? sourceArea().width / sourceArea().height
@@ -1518,9 +1486,9 @@
           (mode === "circle" ? "circle" : isSticker() ? "square" : "");
         show(
           "qualityLine",
-          !["circle", "sticker", "emoji", "gif"].includes(mode),
+          !["circle", "sticker", "gif"].includes(mode),
         );
-        show("soundLine", !["gif", "sticker", "emoji"].includes(mode));
+        show("soundLine", !["gif", "sticker"].includes(mode));
         if (
           source &&
           Number.isFinite(v.duration) &&
@@ -2006,12 +1974,10 @@
           }
           let c = document.createElement("canvas"),
             ctx = c.getContext("2d", { willReadFrequently: mode === "gif" }),
-            square = ["circle", "sticker", "emoji"].includes(mode),
+            square = ["circle", "sticker"].includes(mode),
             max =
               mode === "circle"
                 ? 640
-                : mode === "emoji"
-                  ? 100
                   : isSticker()
                     ? 512
                     : mode === "gif"
@@ -2029,6 +1995,7 @@
             c.width = Math.max(2, Math.floor(Math.min(max, max * r) / 2) * 2);
             c.height = Math.max(2, Math.floor(c.width / r / 2) * 2);
           }
+          const captionFont = getComputedStyle(document.body).fontFamily;
           function draw() {
             const { sw, sh, sx, sy } = cropGeometry(c.width / c.height);
             ctx.filter = effectFilter();
@@ -2036,7 +2003,7 @@
             ctx.filter = "none";
             let txt = $("captionText").value.trim();
             if (txt) {
-              ctx.font = `bold ${Math.max(10, c.width * 0.055)}px sans-serif`;
+              ctx.font = `400 ${Math.max(10, c.width * 0.055)}px ${captionFont}`;
               ctx.textAlign = "center";
               ctx.textBaseline = "middle";
               ctx.lineWidth = Math.max(1, c.width * 0.004);
@@ -2181,11 +2148,6 @@
             " КБ";
           if(appleSticker&&canShareFile(file))$("download").classList.add("hidden");
           else show("download");
-          if (mode==="circle" || mode==="sticker") {
-            window.dispatchEvent(new CustomEvent("kadr-result",{detail:{mode,blob,duration:(b-a)/speed}}));
-            $("tgResult").textContent=mode==="circle"?"Отправить кружок":"Собрать стикерпак";
-            show("tgResult");
-          }
           if(canShareFile(file)){
             shareFile=file;
             $("shareResult").textContent=appleSticker?"Сохранить WebM в «Файлы»":"Поделиться файлом";
@@ -2284,7 +2246,7 @@
         $("resultInfo").textContent =
           (aspect
             ? "Формат " +
-              (["circle", "sticker", "emoji"].includes(mode) ? "1:1" : aspect) +
+              (["circle", "sticker"].includes(mode) ? "1:1" : aspect) +
               " · "
             : "") +
           time((b - a) / speed) +
@@ -2429,14 +2391,14 @@
           mode === "circle"
             ? "Скачать MP4 для кружочка"
             : isSticker()
-              ? "Скачать " + (mode === "emoji" ? "эмодзи" : "стикер")
+              ? "Скачать стикер"
               : mode === "gif"
                 ? "Скачать GIF"
                 : "Скачать видео";
-        $("ratio").disabled = ["circle", "sticker", "emoji"].includes(mode);
+        $("ratio").disabled = ["circle", "sticker"].includes(mode);
         show("stickerTarget", isSticker());
         let f = $("format");
-        f.disabled = ["gif", "sticker", "emoji", "circle"].includes(mode);
+        f.disabled = ["gif", "sticker", "circle"].includes(mode);
         if (f.disabled)
           f.value = mode === "circle" ? "mp4" : isSticker() ? "webm" : "gif";
         else if (f.dataset.locked === "yes") f.value = "auto";
@@ -2693,23 +2655,7 @@
       };
 
     </script>
-  <dialog id="tgDialog" aria-labelledby="tgTitle">
-<div class="modalHead"><h2 id="tgTitle">Telegram</h2><button class="secondary" id="tgClose" aria-label="Закрыть">✕</button></div>
-<p id="tgAccount">Аккаунт не подключён.</p>
-<form id="tgLogin"><p>Для личного входа укажите данные своего приложения из <a href="https://my.telegram.org/apps" target="_blank" rel="noopener noreferrer">Telegram API</a>. Сеанс действует в этой вкладке.</p>
-<label>API ID<input id="tgId" inputmode="numeric" pattern="[1-9][0-9]{0,9}" required></label>
-<label>API hash<input id="tgHash" type="password" pattern="[a-fA-F0-9]{32}" required autocomplete="off"></label>
-<button class="primary">Показать QR для входа</button></form>
-<section id="tgQr" hidden><p>На телефоне откройте Telegram → Настройки → Устройства → Подключить устройство и отсканируйте код с этого экрана.</p><canvas id="tgCode"></canvas></section>
-<form id="tgTwoFa" hidden><label>Пароль двухэтапной проверки Telegram<input type="password" id="tgPassword" autocomplete="off" required></label><button class="primary">Подтвердить вход</button></form>
-<button id="tgLogout" class="secondary" hidden>Выйти из Telegram</button>
-<section id="tgCircle" hidden><b>Готовый видеокружок</b><button class="primary" id="tgSend">Отправить в Избранное</button></section>
-<section id="tgPack" hidden><b>Видеостикерпак</b><p>Добавьте экспортированный стикер. Для нескольких стикеров закройте окно и экспортируйте следующий.</p>
-<button id="tgAdd" class="secondary">Добавить текущий стикер</button><div id="tgItems"></div>
-<form id="tgCreate" hidden><label>Название набора<input id="tgPackName" maxlength="64" required></label><label>Адрес t.me/addstickers/…<input id="tgSlug" pattern="[a-zA-Z][a-zA-Z0-9_]{0,63}" maxlength="64" required></label>
-<button id="tgPublish" class="primary">Создать стикерпак</button></form></section>
-<p id="tgStatus" role="status" aria-live="polite"></p><a id="tgPackLink" target="_blank" rel="noopener noreferrer" hidden>Открыть готовый стикерпак</a>
-</dialog><script src="./codecs/media.js"></script><script src="./retouch.js"></script><script src="./outro.js"></script><script src="./telegram/ui.js" defer></script>
+  <script src="./codecs/media.js"></script><script src="./retouch.js"></script><script src="./outro.js"></script>
 </body>
 </html>
 
