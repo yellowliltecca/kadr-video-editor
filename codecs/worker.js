@@ -3,6 +3,27 @@ importScripts("./ffmpeg-core.js");
 
 self.onmessage = async ({ data: job }) => {
   try {
+    if(!job || !["sticker","finish-sticker","remux","convert"].includes(job.kind))
+      throw Error("Недопустимый тип обработки.");
+    if(job.kind==="sticker"){
+      if(!Array.isArray(job.frames)||job.frames.length<1||job.frames.length>72||
+        !Number.isFinite(job.duration)||job.duration<=0||job.duration>3.01||
+        !Number.isFinite(job.limit)||job.limit<1000||job.limit>1024*1024)
+        throw Error("Некорректные параметры стикера.");
+      let total=0;
+      for(const frame of job.frames){
+        if(!(frame instanceof Blob)||frame.size<8||frame.size>2*1024*1024||frame.type!=="image/png")
+          throw Error("Некорректный кадр.");
+        total+=frame.size;
+      }
+      if(total>96*1024*1024)throw Error("Слишком много данных для обработки.");
+    }else{
+      if(!(job.file instanceof Blob)||job.file.size<4||job.file.size>256*1024*1024)
+        throw Error("Недопустимый размер видео.");
+      const signature=new Uint8Array(await job.file.slice(0,4).arrayBuffer());
+      if(signature[0]!==0x1a||signature[1]!==0x45||signature[2]!==0xdf||signature[3]!==0xa3)
+        throw Error("Файл не является контейнером WebM/Matroska.");
+    }
     const wasmURL = new URL("./ffmpeg-core.wasm", self.location.href).href;
     const core = await createFFmpegCore({
       mainScriptUrlOrBlob: "#" + btoa(JSON.stringify({ wasmURL })),
@@ -10,7 +31,7 @@ self.onmessage = async ({ data: job }) => {
     function convert(args) {
       core.reset();
       return (
-        core.exec("-hide_banner", "-loglevel", "error", "-y", ...args) === 0
+        core.exec("-hide_banner", "-loglevel", "error", "-y", "-protocol_whitelist", "file", ...args) === 0
       );
     }
     let output;
