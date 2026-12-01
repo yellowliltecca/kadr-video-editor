@@ -1517,7 +1517,7 @@
           }),
       );
       $("choose").onclick = $("replace").onclick = () => $("file").click();
-      let importController, stickerController;
+      let importController, stickerController, outroProbe=null;
       function openVideo(blob, signal) {
         const url=URL.createObjectURL(blob);
         if(source)URL.revokeObjectURL(source);
@@ -1586,7 +1586,7 @@
           $("duration").textContent=v.duration.toFixed(1)+" сек";
           show("empty",false);show("outroTools");show("settings");show("replace");
           $("export").disabled=false;$("wmOutro").disabled=false;
-          report("");update();thumbnails(playable);v.playbackRate=speed;
+          report("");update();thumbnails(playable);v.playbackRate=speed;probeOutro();
         }catch(error){
           if(signal.aborted)return;
           clearSource();report(error.message||"Не удалось открыть файл.");
@@ -1594,7 +1594,7 @@
       }
       function resetWatermark(){ $("wmEnabled").checked=false; }
       function clearSource() {
-        show("outroTools",false);$("wmStatus").textContent="";$("wmOutro").disabled=true;
+        outroProbe=null;show("outroTools",false);$("wmStatus").textContent="";$("wmOutro").disabled=true;
         v.pause();
         v.onerror = null;
         v.onloadedmetadata = null;
@@ -2464,12 +2464,29 @@
         return `brightness(${$("bright").value}) contrast(${$("contrast").value}) saturate(${$("sat").value})`;
       }
       $("wmEnabled").oninput=()=>{refreshEffects();sync();};
+      function probeOutro(){
+        if(!source)return Promise.resolve(null);
+        if(outroProbe?.source===source)return outroProbe.promise;
+        const initial=source, button=$("wmOutro");
+        button.disabled=true;$("wmStatus").textContent="Проверяем последние секунды…";
+        const promise=Promise.resolve().then(()=>findTikTokOutro(initial,v.duration))
+          .then(cut=>{
+            if(source===initial){
+              $("wmStatus").textContent=cut===null?"Знакомая заставка не найдена.":("Найдена заставка с "+cut.toFixed(2)+" с. Нажмите кнопку для обрезки.");
+            }
+            return cut;
+          }).catch(()=>{
+            if(source===initial)$("wmStatus").textContent="Не удалось проверить заставку. Отметьте конец на шкале.";
+            return null;
+          }).finally(()=>{if(source===initial)button.disabled=false;});
+        outroProbe={source:initial,promise};return promise;
+      }
       $("wmOutro").onclick=async()=>{
         if(!source || busy)return;
         const initial=source, button=$("wmOutro"), oldEnd=$("end").value;
         button.disabled=true;$("wmStatus").textContent="Проверяем последние секунды…";
         try{
-          const cut=await findTikTokOutro(initial,v.duration);
+          const cut=await probeOutro();
           if(source!==initial || busy || oldEnd!==$("end").value)return;
           if(cut===null){$("wmStatus").textContent="Знакомая заставка не найдена. Конец можно выставить вручную.";return;}
           if(cut<=Number($("start").value)||cut>=Number(oldEnd)){$("wmStatus").textContent="Заставка вне выбранного фрагмента.";return;}
@@ -2655,7 +2672,7 @@
       };
 
     </script>
-  <script src="./codecs/media.js"></script><script src="./retouch.js?v=20261201-2"></script><script src="./outro.js"></script>
+  <script src="./codecs/media.js"></script><script src="./retouch.js?v=20261201-3"></script><script src="./outro.js"></script>
 </body>
 </html>
 
