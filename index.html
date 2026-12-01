@@ -1002,7 +1002,7 @@
   </head>
   <body>
     <header>
-      <b class="brand"><i></i>Кадр</b><span class="tag">0.17</span
+      <b class="brand"><i></i>Кадр</b><span class="tag">0.18</span
       ><button id="tgOpen" class="secondary">Telegram</button><button id="theme" class="secondary" style="margin-left: auto">
         Тема</button
       ><span class="privacy" style="margin-left: 0"
@@ -1065,12 +1065,14 @@
               </div>
               <button class="secondary hidden" id="replace">Другой файл</button>
             </div>
-            <input id="file" type="file" accept="video/*" hidden />
+            <input id="file" type="file" accept=".webm,video/webm,.mp4,.mov,.mkv,video/*" hidden /><input id="anyFile" type="file" hidden />
             <div class="stage is-empty" id="stage">
               <div class="empty" id="empty">
                 <h2>Выберите видео</h2>
                 <p class="muted">Перетащите файл или откройте с устройства.</p>
                 <button class="primary" id="choose">Выбрать видео</button>
+                <button class="secondary" id="chooseAny" style="margin-top:8px">Открыть из файлов</button>
+                <p id="importStatus" role="status" aria-live="polite"></p>
               </div>
               <div id="viewbox" class="viewbox hidden">
                 <video
@@ -1547,42 +1549,80 @@
           }),
       );
       $("choose").onclick = $("replace").onclick = () => $("file").click();
-      function load(f) {
-        if (!f || busy) return;
-        if (
-          !f.type.startsWith("video/") &&
-          !/\.(mp4|mov|webm|mkv)$/i.test(f.name)
-        ) {
-          alert("Выберите видеофайл");
-          return;
-        }
+      let importController, stickerController;
+      function openVideo(blob, signal) {
+        const url=URL.createObjectURL(blob);
+        if(source)URL.revokeObjectURL(source);
+        source=url;
+        return new Promise((resolve,reject)=>{
+          const finish=error=>{
+            clearTimeout(timer);
+            v.removeEventListener("loadeddata",ready);
+            v.removeEventListener("error",failed);
+            signal.removeEventListener("abort",cancel);
+            error?reject(error):resolve();
+          };
+          const ready=()=>{
+            if(!v.videoWidth) return finish(Error("В файле нет видеодорожки."));
+            if(!Number.isFinite(v.duration)||v.duration<=0) return finish(Error("Нет длительности видео."));
+            finish();
+          };
+          const failed=()=>finish(Error("Браузер не смог открыть видеодорожку."));
+          const cancel=()=>finish(signal.reason);
+          const timer=setTimeout(failed,15000);
+          signal.addEventListener("abort",cancel,{once:true});
+          v.addEventListener("loadeddata",ready);
+          v.addEventListener("error",failed);
+          v.preload="auto";v.src=url;
+        });
+      }
+      async function load(f) {
+        if(!f||busy)return;
+        importController?.abort();
+        const controller=new AbortController(), signal=controller.signal;
+        importController=controller;
         clearSource();
-        window.currentFileSize = f.size;
-        source = URL.createObjectURL(f);
-        v.src = source;
-        v.onloadedmetadata = () => {
-          if (!Number.isFinite(v.duration) || v.duration <= 0) {
-            clearSource();
-            alert("Не удалось определить длительность видео");
-            return;
+        const report=text=>{$("importStatus").textContent=text;};
+        report("Открываем файл…");
+        try {
+          const head=new Uint8Array(await f.slice(0,4).arrayBuffer());
+          signal.throwIfAborted();
+          const ebml=head[0]===0x1a&&head[1]===0x45&&head[2]===0xdf&&head[3]===0xa3;
+          const webm=ebml||/webm|matroska/i.test(f.type)||/\.(webm|mkv)$/i.test(f.name);
+          if(!webm&&!f.type.startsWith("video/")&&!/\.(mp4|mov|m4v|avi|3gp)$/i.test(f.name))
+            throw Error("Выберите видеофайл, например WebM или MP4.");
+          let playable=webm&&!/matroska/i.test(f.type)?f.slice(0,f.size,"video/webm"):f;
+          try {await openVideo(playable,signal);}
+          catch(nativeError){
+            signal.throwIfAborted();
+            if(!webm)throw nativeError;
+            if(nativeError.message==="Нет длительности видео."){
+              report("Восстанавливаем длительность WebM на устройстве…");
+              try{
+                const bytes=await runMediaCodec({kind:"remux",file:f},signal);
+                playable=new Blob([bytes],{type:"video/webm"});
+                await openVideo(playable,signal);
+              }catch{signal.throwIfAborted();playable=null;}
+            }else playable=null;
+            if(!playable){
+              report("Готовим WebM для этого браузера. При первом запуске загружается модуль обработки…");
+              const bytes=await runMediaCodec({kind:"convert",file:f},signal);
+              playable=new Blob([bytes],{type:"video/mp4"});
+              await openVideo(playable,signal);
+            }
           }
-          $("start").value = 0;
-          $("end").value = v.duration;
-          $("start").max = $("end").max = $("seek").max = v.duration;
-          $("duration").textContent = v.duration.toFixed(1) + " сек";
-          show("empty", false);
-          show("settings");
-          show("replace");
-          $("export").disabled = false;$("wmOutro").disabled=false;
-          update();
-          thumbnails(f);
-          v.playbackRate = speed;
-        };
-        v.onerror = () => {
-          clearSource();
-          $("status").textContent = "Формат видео не поддерживается браузером";
-          alert("Не удалось открыть видео");
-        };
+          signal.throwIfAborted();
+          window.currentFileSize=f.size;
+          $("start").value=0;$("end").value=v.duration;
+          $("start").max=$("end").max=$("seek").max=v.duration;
+          $("duration").textContent=v.duration.toFixed(1)+" сек";
+          show("empty",false);show("settings");show("replace");
+          $("export").disabled=false;$("wmOutro").disabled=false;
+          report("");update();thumbnails(playable);v.playbackRate=speed;
+        }catch(error){
+          if(signal.aborted)return;
+          clearSource();report(error.message||"Не удалось открыть файл.");
+        }
       }
       function resetWatermark(){
         $("wmMode").value="off";$("wmAmount").value=18;$("wmPercent").value="18%";
@@ -1607,7 +1647,8 @@
         $("resultInfo").textContent = "Выберите видео";
         applyLayout();
       }
-      $("file").onchange = (e) => {
+      $("chooseAny").onclick=()=>$("anyFile").click();
+      $("anyFile").onchange=$("file").onchange = (e) => {
         const file = e.target.files[0];
         e.target.value = "";
         load(file);
@@ -1640,7 +1681,7 @@
       $("start").onchange = () => edit("start");
       $("end").onchange = () => edit("end");
       $("cancel").onclick = () => {
-        stop = true;
+        stop = true;stickerController?.abort(Error("Обработка отменена"));
       };
       // GIF encoder: fixed 3-3-2 RGB palette, clear codes keep LZW at nine bits.
       let audioContext, audioSource;
@@ -1737,16 +1778,18 @@
           v.addEventListener("seeked", done, { once: true });
           v.currentTime = t;
         });
-      async function smartSticker(a, b, c, draw) {
+      async function smartSticker(a,b,c,draw){
+        stickerController=new AbortController();
+        try {
+          if(c.captureStream && window.MediaRecorder?.isTypeSupported?.("video/webm;codecs=vp9")){
+            try{return await recordSticker(a,b,c,draw);}
+            catch(error){if(stop)throw error;}
+          }
+          return await encodeStickerLocally(a,b,c,draw,stickerController.signal);
+        }finally{stickerController=null;}
+      }
+      async function recordSticker(a, b, c, draw) {
         const type = "video/webm;codecs=vp9";
-        if (
-          !window.MediaRecorder ||
-          !c.captureStream ||
-          !MediaRecorder.isTypeSupported(type)
-        )
-          throw Error(
-            "Для VP9 нужен браузер с поддержкой записи WebM, например Chrome на ПК.",
-          );
         const cap = Number($("targetKB").value) * 1000,
           seconds = (b - a) / speed;
         const target = cap * 0.96;
@@ -2662,7 +2705,7 @@
 <form id="tgCreate" hidden><label>Название набора<input id="tgPackName" maxlength="64" required></label><label>Адрес t.me/addstickers/…<input id="tgSlug" pattern="[a-zA-Z][a-zA-Z0-9_]{0,63}" maxlength="64" required></label>
 <button id="tgPublish" class="primary">Создать стикерпак</button></form></section>
 <p id="tgStatus" role="status" aria-live="polite"></p><a id="tgPackLink" target="_blank" rel="noopener noreferrer" hidden>Открыть готовый стикерпак</a>
-</dialog><script src="./retouch-manual.js"></script><script src="./retouch.js"></script><script src="./outro.js"></script><script src="./telegram/ui.js" defer></script>
+</dialog><script src="./codecs/media.js"></script><script src="./retouch-manual.js"></script><script src="./retouch.js"></script><script src="./outro.js"></script><script src="./telegram/ui.js" defer></script>
 </body>
 </html>
 

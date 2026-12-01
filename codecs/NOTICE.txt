@@ -1,0 +1,5 @@
+FFmpeg WebAssembly core, distributed unmodified from @ffmpeg/core 0.12.10 (dist/umd).
+License: GPL-2.0-or-later. See COPYING.txt.
+Source and reproducible build instructions: https://github.com/ffmpegwasm/ffmpeg.wasm
+Package: https://www.npmjs.com/package/@ffmpeg/core/v/0.12.10
+Only ffmpeg-core.js and ffmpeg-core.wasm are vendored from that package.
