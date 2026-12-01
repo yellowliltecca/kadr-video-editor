@@ -867,8 +867,7 @@
         color: #b6c8da;
       }
       .dark .stage.is-empty,
-      .dark .speeds button,
-      .dark #circleBot {
+      .dark .speeds button {
         background: #263649;
         color: #e7eff8;
         border-color: #53677e;
@@ -1158,41 +1157,6 @@
               ><button class="secondary" id="reset">Сбросить</button>
             </div>
             <div
-              id="circleHelp"
-              class="hidden"
-              style="
-                padding: 12px;
-                margin-top: 8px;
-                border: 1px solid #90b8d9;
-                border-radius: 10px;
-                font-size: 13px;
-                line-height: 1.5;
-              "
-            >
-              <b>Как отправить настоящим кружочком</b>
-              <p>
-                На Windows скачайте MP4 и откройте «Кружок в Избранное.cmd» из комплекта Кадра. Выберите файл и подтвердите отправку в свой Telegram. Если используете личного бота, отправьте ему MP4 как файл.
-              </p>
-              <p><a href="./Kadr-0.16.zip" download>Скачать комплект для Windows (.zip)</a></p><label for="circleBot">Имя вашего бота (необязательно)</label
-              ><input
-                id="circleBot"
-                placeholder="my_video_bot"
-                style="
-                  width: 100%;
-                  padding: 8px;
-                  margin: 5px 0;
-                  border: 1px solid #cbdceb;
-                  border-radius: 8px;
-                "
-              /><a
-                id="openCircleBot"
-                class="hidden"
-                target="_blank"
-                rel="noopener noreferrer"
-                >Открыть бота в Telegram</a
-              ><small>Настройка бота — в README архива.</small>
-            </div>
-            <div
               id="retryDownload"
               class="hidden"
               style="font-size: 12px; padding: 8px 0"
@@ -1299,7 +1263,7 @@
                 max="2"
                 step="0.05"
                 value="1" /></label
-            ><div id="wmPanel"><label class="line"><b>Удаление водяного знака</b><input type="checkbox" id="wmEnabled"></label><small>Для собственных видео или материалов с разрешением. Автопоиск приблизительный.</small><div id="wmOptions" class="hidden"><label>Область<select id="wmMode"><option value="auto">Авто · поиск в углах</option><option value="manual">Вручную</option></select></label><div id="wmManual" class="hidden"><label>Горизонталь<input id="wmX" type="range" min="0" max="100" value="5"></label><label>Вертикаль<input id="wmY" type="range" min="0" max="100" value="10"></label><label>Ширина<input id="wmW" type="range" min="5" max="60" value="28"></label><label>Высота<input id="wmH" type="range" min="3" max="30" value="12"></label></div><label>Метод<select id="wmMethod"><option value="restore">Восстановление по краям</option><option value="blur">Размытие</option></select></label><label class="line">Показать оригинал<input id="wmOriginal" type="checkbox"></label><small id="wmInfo" role="status"></small></div></div><label
+            ><div id="wmPanel"><label class="line"><b>Удаление водяного знака</b><input type="checkbox" id="wmEnabled"></label><small>Поиск компактного знака TikTok. Для собственных видео или материалов с разрешением. Возможны ошибки распознавания.</small><div id="wmOptions" class="hidden"><label>Область<select id="wmMode"><option value="auto">Авто · знак TikTok</option><option value="manual">Вручную</option></select></label><div id="wmManual" class="hidden"><label>Горизонталь<input id="wmX" type="range" min="0" max="100" value="5"></label><label>Вертикаль<input id="wmY" type="range" min="0" max="100" value="10"></label><label>Ширина<input id="wmW" type="range" min="5" max="60" value="28"></label><label>Высота<input id="wmH" type="range" min="3" max="30" value="12"></label></div><label class="line">Показать оригинал<input id="wmOriginal" type="checkbox"></label><small id="wmInfo" role="status"></small></div></div><label
               >Текст на видео<input
                 id="captionText"
                 type="text"
@@ -2349,7 +2313,7 @@
         update();
       };
       function formatMode() {
-        show("circleHelp", mode === "circle");
+        
         $("export").textContent =
           mode === "circle"
             ? "Скачать MP4 для кружочка"
@@ -2601,40 +2565,41 @@
               "Поделиться не удалось. Сохраните файл кнопкой скачивания.";
         }
       };
-      function botLink() {
-        const name = $("circleBot").value.trim().replace(/^@/, "");
-        const valid = /^[A-Za-z0-9_]{5,32}$/.test(name) && /bot$/i.test(name);
-        show("openCircleBot", valid);
-        if (valid) $("openCircleBot").href = "https://t.me/" + name;
-        else $("openCircleBot").removeAttribute("href");
-        try {
-          localStorage.setItem("kadr-circle-bot", name);
-        } catch (e) {}
-      }
-      try {
-        $("circleBot").value = localStorage.getItem("kadr-circle-bot") || "";
-      } catch (e) {}
-      $("circleBot").addEventListener("input", botLink);
-      botLink();
+
     
 var wmSample,wmScratch;
+
+function wmIsMarkPixel(r,g,b){
+ const max=Math.max(r,g,b),min=Math.min(r,g,b),lum=(r+g+b)/3;
+ return (lum>178&&max-min<82)||(b>150&&g>130&&r<150&&b-g<95)||(r>175&&b>145&&g<170&&Math.abs(r-b)<110);
+}
 function wmRegion(){
  if(!$('wmEnabled').checked||!v.videoWidth||v.readyState<2)return null;
  if($('wmMode').value==='manual'){let w=+$('wmW').value/100,h=+$('wmH').value/100;return {x:Math.min(1-w,+$('wmX').value/100),y:Math.min(1-h,+$('wmY').value/100),w,h};}
- wmSample ||= document.createElement('canvas');let W=120,H=Math.max(48,Math.min(240,Math.round(120*v.videoHeight/v.videoWidth)));wmSample.width=W;wmSample.height=H;
- let sc=wmSample.getContext('2d',{willReadFrequently:true});sc.drawImage(v,0,0,W,H);let d=sc.getImageData(0,0,W,H).data;
- let best=null;for(const x of [.02,.63])for(const y of [.05,.69]){let w=.35,h=.24,x0=Math.floor(x*W),y0=Math.floor(y*H),x1=Math.min(W-2,Math.floor((x+w)*W)),y1=Math.min(H-2,Math.floor((y+h)*H));let n=0,minX=W,minY=H,maxX=0,maxY=0;
- for(let j=Math.max(2,y0);j<y1;j++)for(let i=Math.max(2,x0);i<x1;i++){let p=(j*W+i)*4,a=d[p],b=d[p+1],c=d[p+2];if(Math.min(a,b,c)<190||Math.max(a,b,c)-Math.min(a,b,c)>45)continue;let edge=false;for(let off of [-2,2,-2*W,2*W]){let q=p+off*4;if((a+b+c-d[q]-d[q+1]-d[q+2])/3>65){edge=true;break}}if(edge){n++;minX=Math.min(minX,i);maxX=Math.max(maxX,i);minY=Math.min(minY,j);maxY=Math.max(maxY,j)}}
- let bw=maxX-minX+1,bh=maxY-minY+1,score=n/(Math.max(1,bw*bh));if(n>=8&&bw>=5&&bh>=2&&score>.035&&(!best||n>best.n)){let l=Math.max(0,minX-4),t=Math.max(0,minY-4);best={n,x:l/W,y:t/H,w:(Math.min(W,maxX+5)-l)/W,h:(Math.min(H,maxY+5)-t)/H}}}return best;
+ wmSample ||= document.createElement('canvas');let W=180,H=Math.max(64,Math.min(260,Math.round(W*v.videoHeight/v.videoWidth)));wmSample.width=W;wmSample.height=H;
+ let sc=wmSample.getContext('2d',{willReadFrequently:true});sc.drawImage(v,0,0,W,H);let d=sc.getImageData(0,0,W,H).data,best=null;
+ for(const x of [.02,.72])for(const y of [.03,.78]){
+ let x0=Math.floor(x*W),y0=Math.floor(y*H),x1=Math.min(W-2,Math.floor((x+.26)*W)),y1=Math.min(H-2,Math.floor((y+.18)*H));
+ let n=0,minX=W,minY=H,maxX=0,maxY=0,accent=0;
+ for(let j=Math.max(2,y0);j<y1;j++)for(let i=Math.max(2,x0);i<x1;i++){
+ let p=(j*W+i)*4,r=d[p],g=d[p+1],b=d[p+2];if(!wmIsMarkPixel(r,g,b))continue;
+ let edge=[-1,1,-W,W].some(off=>{let q=p+off*4;return (Math.abs(r-d[q])+Math.abs(g-d[q+1])+Math.abs(b-d[q+2]))/3>42});if(!edge)continue;
+ n++;if(Math.max(r,g,b)-Math.min(r,g,b)>75)accent++;minX=Math.min(minX,i);maxX=Math.max(maxX,i);minY=Math.min(minY,j);maxY=Math.max(maxY,j);}
+ let bw=maxX-minX+1,bh=maxY-minY+1,fill=n/Math.max(1,bw*bh);if(n<10||accent<2||bw<10||bh<8||fill<.06)continue;
+ let l=Math.max(x0,minX-3),t=Math.max(y0,minY-3),rr=Math.min(x1,maxX+4),bb=Math.min(y1,maxY+4),score=n+accent*2;if(!best||score>best.score)best={score,x:l/W,y:t/H,w:(rr-l)/W,h:(bb-t)/H};
+ }return best;
 }
-function wmClean(ctx,W,H,g){if(!$('wmEnabled').checked)return false;let r=wmRegion();if(!r)return false;let x=Math.max(0,Math.floor((r.x*v.videoWidth-g.sx)/g.sw*W)),y=Math.max(0,Math.floor((r.y*v.videoHeight-g.sy)/g.sh*H)),right=Math.min(W,Math.ceil(((r.x+r.w)*v.videoWidth-g.sx)/g.sw*W)),bottom=Math.min(H,Math.ceil(((r.y+r.h)*v.videoHeight-g.sy)/g.sh*H)),w=right-x,h=bottom-y;if(w<2||h<2)return false;
- if($('wmMethod').value==='blur'){wmScratch ||= document.createElement('canvas');wmScratch.width=w;wmScratch.height=h;let t=wmScratch.getContext('2d');t.drawImage(ctx.canvas,x,y,w,h,0,0,w,h);ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.filter='blur('+Math.max(8,Math.round(w/8))+'px)';ctx.drawImage(wmScratch,x,y);ctx.restore();return true;}
- let l=Math.max(0,x-1),t=Math.max(0,y-1),rr=Math.min(W-1,right),bb=Math.min(H-1,bottom),rw=rr-l+1,rh=bb-t+1;let im=ctx.getImageData(l,t,rw,rh),d=im.data;
- let left=x>0,rightOK=right<W,top=y>0,bot=bottom<H;if(!left&&!rightOK&&!top&&!bot)return false;
- for(let j=y;j<bottom;j++)for(let i=x;i<right;i++){let u=(i-x+.5)/w,z=(j-y+.5)/h,p=((j-t)*rw+i-l)*4;let samples=[[left,((j-t)*rw)*4,1-u],[rightOK,((j-t)*rw+rw-1)*4,u],[top,(i-l)*4,1-z],[bot,((rh-1)*rw+i-l)*4,z]];let sum=samples.reduce((a,b)=>a+(b[0]?b[2]:0),0);for(let k=0;k<3;k++)d[p+k]=samples.reduce((a,b)=>a+(b[0]?d[b[1]+k]*b[2]:0),0)/sum;}ctx.putImageData(im,l,t);return true;
+function wmClean(ctx,W,H,g){
+ let r=wmRegion();if(!r)return false;
+ let x=Math.max(0,Math.floor((r.x*v.videoWidth-g.sx)/g.sw*W)),y=Math.max(0,Math.floor((r.y*v.videoHeight-g.sy)/g.sh*H)),right=Math.min(W,Math.ceil(((r.x+r.w)*v.videoWidth-g.sx)/g.sw*W)),bottom=Math.min(H,Math.ceil(((r.y+r.h)*v.videoHeight-g.sy)/g.sh*H));if(right-x<2||bottom-y<2)return false;
+ let l=Math.max(0,x-3),t=Math.max(0,y-3),rw=Math.min(W,right+3)-l,rh=Math.min(H,bottom+3)-t,im=ctx.getImageData(l,t,rw,rh),d=im.data,mask=new Uint8Array(rw*rh);
+ for(let j=y-t;j<bottom-t;j++)for(let i=x-l;i<right-l;i++){let p=(j*rw+i)*4;if(wmIsMarkPixel(d[p],d[p+1],d[p+2]))mask[j*rw+i]=1;}
+ let grown=mask.slice();for(let j=1;j<rh-1;j++)for(let i=1;i<rw-1;i++)if(mask[j*rw+i])for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)grown[(j+dy)*rw+i+dx]=1;mask=grown;
+ let original=d.slice(),changed=false;for(let j=y-t;j<bottom-t;j++)for(let i=x-l;i<right-l;i++)if(mask[j*rw+i]){let sums=[0,0,0],total=0;for(let [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])for(let q=1;q<=Math.max(rw,rh);q++){let ii=i+dx*q,jj=j+dy*q;if(ii<0||jj<0||ii>=rw||jj>=rh)break;if(mask[jj*rw+ii])continue;let p=(jj*rw+ii)*4,w=1/q;for(let z=0;z<3;z++)sums[z]+=original[p+z]*w;total+=w;break;}if(total){let p=(j*rw+i)*4;for(let z=0;z<3;z++)d[p+z]=sums[z]/total;changed=true;}}
+ if(changed)ctx.putImageData(im,l,t);return changed;
 }
 function wmRefresh(){let c=$('wmPreview'),enabled=$('wmEnabled').checked;show('wmOptions',enabled);show('wmManual',enabled&&$('wmMode').value==='manual');let active=enabled&&!$('wmOriginal').checked&&source&&v.readyState>=2&&!busy;show('wmPreview',!!active);if(!active)return;let box=$('viewbox'),w=Math.max(2,Math.round(box.clientWidth)),h=Math.max(2,Math.round(box.clientHeight));if(c.width!==w)c.width=w;if(c.height!==h)c.height=h;let ctx=c.getContext('2d',{willReadFrequently:true}),g=cropGeometry(w/h);ctx.filter=effectFilter();ctx.drawImage(v,g.sx,g.sy,g.sw,g.sh,0,0,w,h);ctx.filter='none';let found=wmClean(ctx,w,h,g);$('wmInfo').textContent=found?'Область обработана. Проверьте предпросмотр.':'Область не найдена или вне кадра. Попробуйте ручную настройку.';}
-for(const id of ['wmEnabled','wmMode','wmMethod','wmX','wmY','wmW','wmH','wmOriginal'])$(id).addEventListener('input',()=>{wmRefresh();if(id!=='wmOriginal'){show('download',false);show('resultPreview',false);}});
+for(const id of ['wmEnabled','wmMode','wmX','wmY','wmW','wmH','wmOriginal'])$(id).addEventListener('input',()=>{wmRefresh();if(id!=='wmOriginal'){show('download',false);show('resultPreview',false);}});
 for(const event of ['seeked','loadeddata','pause'])v.addEventListener(event,wmRefresh);
 window.addEventListener('resize',wmRefresh);
 let wmLast=0;function wmTick(t){if($('wmEnabled').checked&&!busy&&t-wmLast>100){wmLast=t;wmRefresh()}requestAnimationFrame(wmTick)}requestAnimationFrame(wmTick);
