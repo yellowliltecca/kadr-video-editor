@@ -991,7 +991,7 @@
           padding: 16px;
         }
       }
-    #wmPreview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#wmRange[hidden]{display:none}
+    #wmPreview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.viewbox .previewtext{z-index:2}#wmManual{display:grid;gap:6px}#wmRange[hidden]{display:none}
 #tgDialog form,#tgDialog section{display:grid;gap:10px;margin:12px 0}
 #tgDialog [hidden]{display:none!important}
 #tgDialog label{display:grid;gap:4px}#tgDialog input{padding:10px;min-width:0;width:100%;border:1px solid #8797a8;border-radius:8px;background:inherit;color:inherit}
@@ -1165,41 +1165,6 @@
               ><button class="secondary" id="reset">Сбросить</button>
             </div>
             <div
-              id="circleHelp"
-              class="hidden"
-              style="
-                padding: 12px;
-                margin-top: 8px;
-                border: 1px solid #90b8d9;
-                border-radius: 10px;
-                font-size: 13px;
-                line-height: 1.5;
-              "
-            >
-              <b>Как отправить настоящим кружочком</b>
-              <p>
-                После экспорта нажмите «Отправить кружок» и подтвердите отправку в «Избранное». Для Windows также можно скачать MP4 и откройте «Кружок в Избранное.cmd» из комплекта Кадра. Выберите файл и подтвердите отправку в свой Telegram. Если используете личного бота, отправьте ему MP4 как файл.
-              </p>
-              <p><a href="./Kadr-0.16.zip" download>Скачать комплект для Windows (.zip)</a></p><label for="circleBot">Имя вашего бота (необязательно)</label
-              ><input
-                id="circleBot"
-                placeholder="my_video_bot"
-                style="
-                  width: 100%;
-                  padding: 8px;
-                  margin: 5px 0;
-                  border: 1px solid #cbdceb;
-                  border-radius: 8px;
-                "
-              /><a
-                id="openCircleBot"
-                class="hidden"
-                target="_blank"
-                rel="noopener noreferrer"
-                >Открыть бота в Telegram</a
-              ><small>Настройка бота — в README архива.</small>
-            </div>
-            <div
               id="retryDownload"
               class="hidden"
               style="font-size: 12px; padding: 8px 0"
@@ -1230,8 +1195,8 @@
             </div>
           </div>
           <div class="setting" id="wmPanel"><b>Водяной знак TikTok</b>
-<label for="wmMode">Способ удаления</label><select id="wmMode"><option value="off">Выключена</option><option value="repair">Ретушь без обрезки</option><option value="rows">Подрезать сверху и снизу</option><option value="sides">Подрезать слева и справа</option></select>
-<label id="wmRange" hidden><span id="wmRangeLabel">С каждого края</span> · <output id="wmPercent">18%</output><input id="wmAmount" type="range" min="2" max="32" value="18"></label>
+<label for="wmMode">Способ удаления</label><select id="wmMode"><option value="off">Выключена</option><option value="repair">Ретушь без обрезки</option><option value="auto">Поиск формы в четырёх углах</option><option value="manual">Ретушь вручную</option><option value="rows">Подрезать сверху и снизу</option><option value="sides">Подрезать слева и справа</option></select>
+<div id="wmManual" class="hidden"><label>Горизонталь<input id="wmX" type="range" min="0" max="100" value="5"></label><label>Вертикаль<input id="wmY" type="range" min="0" max="100" value="10"></label><label>Ширина<input id="wmW" type="range" min="5" max="60" value="28"></label><label>Высота<input id="wmH" type="range" min="3" max="30" value="12"></label></div><label class="line">Показать оригинал<input id="wmOriginal" type="checkbox"></label><small id="wmInfo" role="status"></small><label id="wmRange" hidden><span id="wmRangeLabel">С каждого края</span> · <output id="wmPercent">18%</output><input id="wmAmount" type="range" min="2" max="32" value="18"></label>
 <small>Ретушь ищет знак в верхнем левом и нижнем правом углах. Если у видео другой логотип или расположение, выберите подрезку.</small>
 <button class="secondary" id="wmOutro" disabled>Найти и убрать заставку в конце</button><small id="wmStatus" role="status"></small></div>
 <div class="setting rightExtras">
@@ -1485,19 +1450,22 @@
       }
       function paintRetouch(){
         const layer=$("wmPreview");
-        layer.hidden=$("wmMode").value!=="repair"||!source||v.readyState<2;
+        const mode=$("wmMode").value;
+        layer.hidden=!["repair","auto","manual"].includes(mode)||$("wmOriginal").checked||!source||v.readyState<2;
         if(layer.hidden||busy)return;
         const box=$("viewbox"),w=box.clientWidth,h=box.clientHeight;
         if(!w||!h)return;
         if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;}
         layer.style.filter=effectFilter();
         const g=cropGeometry(outputRatio());
-        layer.getContext("2d").drawImage(cleanFrame(),g.sx,g.sy,g.sw,g.sh,0,0,w,h);
+        const ctx=layer.getContext("2d",{willReadFrequently:true});
+        ctx.drawImage(mode==="repair"?cleanFrame():v,g.sx,g.sy,g.sw,g.sh,0,0,w,h);
+        if(mode!=="repair")$("wmInfo").textContent=wmClean(ctx,w,h,g)?"Область обработана.":"Знак не найден.";
       }
       function previewTick(){
         cancelAnimationFrame(previewAnimation);
         paintRetouch();
-        if(!busy&&!v.paused&&!v.ended&&$("wmMode").value==="repair")
+        if(!busy&&!v.paused&&!v.ended&&["repair","auto","manual"].includes($("wmMode").value))
           previewAnimation=requestAnimationFrame(previewTick);
       }
       for(const event of ["loadeddata","seeked","play","pause"])v.addEventListener(event,previewTick);
@@ -1618,7 +1586,7 @@
       }
       function resetWatermark(){
         $("wmMode").value="off";$("wmAmount").value=18;$("wmPercent").value="18%";
-        $("wmRange").hidden=true;$("wmStatus").textContent="";
+        show("wmManual",false);$("wmOriginal").checked=false;$("wmInfo").textContent="";$("wmRange").hidden=true;$("wmStatus").textContent="";
       }
       function clearSource() {
         resetWatermark();$("wmOutro").disabled=true;
@@ -2017,6 +1985,7 @@
             ctx.filter = effectFilter();
             ctx.drawImage($("wmMode").value==="repair"?cleanFrame():v, sx, sy, sw, sh, 0, 0, c.width, c.height);
             ctx.filter = "none";
+            if(["auto","manual"].includes($("wmMode").value))wmClean(ctx,c.width,c.height,{sx,sy,sw,sh});
             let txt = $("captionText").value.trim();
             if (txt) {
               ctx.font = `bold ${Math.max(10, c.width * 0.055)}px sans-serif`;
@@ -2401,7 +2370,7 @@
         update();
       };
       function formatMode() {
-        show("circleHelp", mode === "circle");
+        
         $("export").textContent =
           mode === "circle"
             ? "Скачать MP4 для кружочка"
@@ -2478,8 +2447,10 @@
       function effectFilter() {
         return `brightness(${$("bright").value}) contrast(${$("contrast").value}) saturate(${$("sat").value})`;
       }
-      for(const id of ["wmMode","wmAmount"])$(id).oninput=()=>{
-        $("wmRange").hidden=$("wmMode").value==="off";
+      for(const id of ["wmMode","wmAmount","wmOriginal","wmX","wmY","wmW","wmH"])$(id).oninput=()=>{
+        show("wmManual",$("wmMode").value==="manual");
+        $("wmInfo").textContent="";
+        $("wmRange").hidden=!["rows","sides","repair"].includes($("wmMode").value);
         $("wmRangeLabel").textContent=$("wmMode").value==="repair"?"Ширина подписи":"С каждого края";$("wmPercent").value=$("wmAmount").value+"%";
         refreshEffects();sync();
       };
@@ -2673,21 +2644,7 @@
               "Поделиться не удалось. Сохраните файл кнопкой скачивания.";
         }
       };
-      function botLink() {
-        const name = $("circleBot").value.trim().replace(/^@/, "");
-        const valid = /^[A-Za-z0-9_]{5,32}$/.test(name) && /bot$/i.test(name);
-        show("openCircleBot", valid);
-        if (valid) $("openCircleBot").href = "https://t.me/" + name;
-        else $("openCircleBot").removeAttribute("href");
-        try {
-          localStorage.setItem("kadr-circle-bot", name);
-        } catch (e) {}
-      }
-      try {
-        $("circleBot").value = localStorage.getItem("kadr-circle-bot") || "";
-      } catch (e) {}
-      $("circleBot").addEventListener("input", botLink);
-      botLink();
+
     </script>
   <dialog id="tgDialog" aria-labelledby="tgTitle">
 <div class="modalHead"><h2 id="tgTitle">Telegram</h2><button class="secondary" id="tgClose" aria-label="Закрыть">✕</button></div>
@@ -2705,7 +2662,7 @@
 <form id="tgCreate" hidden><label>Название набора<input id="tgPackName" maxlength="64" required></label><label>Адрес t.me/addstickers/…<input id="tgSlug" pattern="[a-zA-Z][a-zA-Z0-9_]{0,63}" maxlength="64" required></label>
 <button id="tgPublish" class="primary">Создать стикерпак</button></form></section>
 <p id="tgStatus" role="status" aria-live="polite"></p><a id="tgPackLink" target="_blank" rel="noopener noreferrer" hidden>Открыть готовый стикерпак</a>
-</dialog><script src="./retouch.js"></script><script src="./outro.js"></script><script src="./telegram/ui.js" defer></script>
+</dialog><script src="./retouch-manual.js"></script><script src="./retouch.js"></script><script src="./outro.js"></script><script src="./telegram/ui.js" defer></script>
 </body>
 </html>
 
