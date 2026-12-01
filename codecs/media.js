@@ -5,8 +5,12 @@ function runMediaCodec(job, signal) {
       return;
     }
     const worker = new Worker("./codecs/worker.js");
-    const abort = () => finish(signal.reason);
+    let finished=false;
+    const abort = () => finish(signal.reason || Error("Обработка отменена"));
+    const timer=setTimeout(()=>finish(Error("Превышено время обработки видео.")),180000);
     function finish(error, bytes) {
+      if(finished)return;finished=true;
+      clearTimeout(timer);
       signal.removeEventListener("abort", abort);
       worker.terminate();
       if (error) reject(error);
@@ -21,7 +25,8 @@ function runMediaCodec(job, signal) {
           "Не удалось запустить модуль WebM. Проверьте подключение и свободную память телефона.",
         ),
       );
-    worker.postMessage(job);
+    worker.onmessageerror=()=>finish(Error("Некорректный ответ модуля обработки."));
+    try{worker.postMessage(job);}catch(error){finish(error);}
   });
 }
 
