@@ -991,15 +991,22 @@
           padding: 16px;
         }
       }
-    </style>
+    #wmPreview{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#wmRange[hidden]{display:none}
+#tgDialog form,#tgDialog section{display:grid;gap:10px;margin:12px 0}
+#tgDialog [hidden]{display:none!important}
+#tgDialog label{display:grid;gap:4px}#tgDialog input{padding:10px;min-width:0;width:100%;border:1px solid #8797a8;border-radius:8px;background:inherit;color:inherit}
+#tgDialog canvas{max-width:100%;height:auto;justify-self:center}
+#tgDialog p{margin:4px 0}#tgItems>div{display:grid;grid-template-columns:1fr 72px auto;align-items:center;gap:6px;margin-block:6px}
+#tgItems label{font-size:12px}#tgStatus{overflow-wrap:anywhere}
+</style>
   </head>
   <body>
     <header>
-      <b class="brand"><i></i>Кадр</b><span class="tag">0.16</span
-      ><button id="theme" class="secondary" style="margin-left: auto">
+      <b class="brand"><i></i>Кадр</b><span class="tag">0.17</span
+      ><button id="tgOpen" class="secondary">Telegram</button><button id="theme" class="secondary" style="margin-left: auto">
         Тема</button
       ><span class="privacy" style="margin-left: 0"
-        >Локальная обработка · Без загрузки на сервер</span
+        >Обработка на устройстве</span
       >
     </header>
     <main>
@@ -1072,7 +1079,7 @@
                   playsinline
                   preload="metadata"
                 ></video>
-                <div id="overlay" class="previewtext"></div>
+                <canvas id="wmPreview" hidden aria-hidden="true"></canvas><div id="overlay" class="previewtext"></div>
               </div>
             </div>
             <div class="settings hidden" id="settings">
@@ -1171,7 +1178,7 @@
             >
               <b>Как отправить настоящим кружочком</b>
               <p>
-                На Windows скачайте MP4 и откройте «Кружок в Избранное.cmd» из комплекта Кадра. Выберите файл и подтвердите отправку в свой Telegram. Если используете личного бота, отправьте ему MP4 как файл.
+                После экспорта нажмите «Отправить кружок» и подтвердите отправку в «Избранное». Для Windows также можно скачать MP4 и откройте «Кружок в Избранное.cmd» из комплекта Кадра. Выберите файл и подтвердите отправку в свой Telegram. Если используете личного бота, отправьте ему MP4 как файл.
               </p>
               <p><a href="./Kadr-0.16.zip" download>Скачать комплект для Windows (.zip)</a></p><label for="circleBot">Имя вашего бота (необязательно)</label
               ><input
@@ -1222,7 +1229,12 @@
               ><button data-speed="3" class="">3×</button>
             </div>
           </div>
-          <div class="setting rightExtras">
+          <div class="setting" id="wmPanel"><b>Водяной знак TikTok</b>
+<label for="wmMode">Способ удаления</label><select id="wmMode"><option value="off">Выключена</option><option value="repair">Ретушь без обрезки</option><option value="rows">Подрезать сверху и снизу</option><option value="sides">Подрезать слева и справа</option></select>
+<label id="wmRange" hidden><span id="wmRangeLabel">С каждого края</span> · <output id="wmPercent">18%</output><input id="wmAmount" type="range" min="2" max="32" value="18"></label>
+<small>Ретушь ищет знак в верхнем левом и нижнем правом углах. Если у видео другой логотип или расположение, выберите подрезку.</small>
+<button class="secondary" id="wmOutro" disabled>Найти и убрать заставку в конце</button><small id="wmStatus" role="status"></small></div>
+<div class="setting rightExtras">
             <div class="groupHeader">
               <b>Кадр и эффекты</b
               ><button id="frameReset" class="secondary">Сбросить</button>
@@ -1360,7 +1372,7 @@
         </button>
       </div>
       <div class="modalBody">
-        <button id="shareResult" class="secondary hidden">
+        <button id="tgResult" class="primary hidden">Telegram</button><button id="shareResult" class="secondary hidden">
           Поделиться файлом</button
         ><a id="download" class="hidden" download>Скачать результат</a>
         <div class="exportSteps" id="exportSteps">
@@ -1417,6 +1429,7 @@
         $(id).classList.toggle("hidden", !on);
         if (id === "download" && !on) {
           shareFile = null;
+          window.dispatchEvent(new Event("kadr-clear"));show("tgResult",false);
           show("shareResult", false);
           if (out) {
             $("resultPreview").pause();
@@ -1437,16 +1450,23 @@
         let d = gcd(w, h);
         return w / d + ":" + h / d;
       }
+      function sourceArea(){
+        const side=$("wmMode").value;
+        const amount=Number($("wmAmount").value)/100;
+        const x=side==="sides"?Math.ceil(v.videoWidth*amount):0;
+        const y=side==="rows"?Math.ceil(v.videoHeight*amount):0;
+        return {x,y,width:v.videoWidth-2*x,height:v.videoHeight-2*y};
+      }
       function outputRatio() {
         return ["circle", "sticker", "emoji"].includes(mode)
           ? 1
           : $("ratio").value === "original"
-            ? v.videoWidth / v.videoHeight
+            ? sourceArea().width / sourceArea().height
             : +$("ratio").value;
       }
       function cropGeometry(r) {
-        let sw = v.videoWidth,
-          sh = v.videoHeight;
+        const area=sourceArea();
+        let sw=area.width, sh=area.height;
         if (sw / sh > r) sw = sh * r;
         else sh = sw / r;
         sw /= +$("zoom").value;
@@ -1454,10 +1474,33 @@
         return {
           sw,
           sh,
-          sx: ((v.videoWidth - sw) * (1 + +$("panX").value)) / 2,
-          sy: ((v.videoHeight - sh) * (1 + +$("panY").value)) / 2,
+          sx: area.x + ((area.width - sw) * (1 + +$("panX").value)) / 2,
+          sy: area.y + ((area.height - sh) * (1 + +$("panY").value)) / 2,
         };
       }
+      let retouchFrame, previewAnimation=0;
+      function cleanFrame(){
+        retouchFrame??=createLogoRetoucher();
+        return retouchFrame(v,Number($("wmAmount").value));
+      }
+      function paintRetouch(){
+        const layer=$("wmPreview");
+        layer.hidden=$("wmMode").value!=="repair"||!source||v.readyState<2;
+        if(layer.hidden||busy)return;
+        const box=$("viewbox"),w=box.clientWidth,h=box.clientHeight;
+        if(!w||!h)return;
+        if(layer.width!==w||layer.height!==h){layer.width=w;layer.height=h;}
+        layer.style.filter=effectFilter();
+        const g=cropGeometry(outputRatio());
+        layer.getContext("2d").drawImage(cleanFrame(),g.sx,g.sy,g.sw,g.sh,0,0,w,h);
+      }
+      function previewTick(){
+        cancelAnimationFrame(previewAnimation);
+        paintRetouch();
+        if(!busy&&!v.paused&&!v.ended&&$("wmMode").value==="repair")
+          previewAnimation=requestAnimationFrame(previewTick);
+      }
+      for(const event of ["loadeddata","seeked","play","pause"])v.addEventListener(event,previewTick);
       function applyLayout() {
         const stage = $("stage"),
           box = $("viewbox");
@@ -1490,10 +1533,10 @@
           left: -g.sx * scale + "px",
           top: -g.sy * scale + "px",
         });
-        $("panX").disabled = busy || v.videoWidth - g.sw < 0.01;
-        $("panY").disabled = busy || v.videoHeight - g.sh < 0.01;
+        $("panX").disabled = busy || sourceArea().width - g.sw < 0.01;
+        $("panY").disabled = busy || sourceArea().height - g.sh < 0.01;
         box.style.setProperty("--caption-size", Math.max(10, w * 0.055) + "px");
-        stage.style.setProperty("--strip-height", "64px");
+        stage.style.setProperty("--strip-height", "64px");previewTick();
         $("meta").textContent =
           `${v.videoWidth} × ${v.videoHeight} · ${aspectLabel(v.videoWidth, v.videoHeight)} · ${(window.currentFileSize / 1048576).toFixed(1)} МБ`;
       }
@@ -1562,7 +1605,7 @@
           show("empty", false);
           show("settings");
           show("replace");
-          $("export").disabled = false;
+          $("export").disabled = false;$("wmOutro").disabled=false;
           update();
           thumbnails(f);
           v.playbackRate = speed;
@@ -1573,7 +1616,12 @@
           alert("Не удалось открыть видео");
         };
       }
+      function resetWatermark(){
+        $("wmMode").value="off";$("wmAmount").value=18;$("wmPercent").value="18%";
+        $("wmRange").hidden=true;$("wmStatus").textContent="";
+      }
       function clearSource() {
+        resetWatermark();$("wmOutro").disabled=true;
         v.pause();
         v.onerror = null;
         v.onloadedmetadata = null;
@@ -1952,13 +2000,13 @@
                     : mode === "gif"
                       ? 240
                       : +$("quality").value,
-            scale = Math.min(1, max / Math.max(v.videoWidth, v.videoHeight));
+            area = sourceArea(), scale = Math.min(1, max / Math.max(area.width, area.height));
           c.width = square
             ? max
-            : Math.max(2, Math.floor((v.videoWidth * scale) / 2) * 2);
+            : Math.max(2, Math.floor((area.width * scale) / 2) * 2);
           c.height = square
             ? max
-            : Math.max(2, Math.floor((v.videoHeight * scale) / 2) * 2);
+            : Math.max(2, Math.floor((area.height * scale) / 2) * 2);
           if (!square && $("ratio").value !== "original") {
             let r = +$("ratio").value;
             c.width = Math.max(2, Math.floor(Math.min(max, max * r) / 2) * 2);
@@ -1967,7 +2015,7 @@
           function draw() {
             const { sw, sh, sx, sy } = cropGeometry(c.width / c.height);
             ctx.filter = effectFilter();
-            ctx.drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+            ctx.drawImage($("wmMode").value==="repair"?cleanFrame():v, sx, sy, sw, sh, 0, 0, c.width, c.height);
             ctx.filter = "none";
             let txt = $("captionText").value.trim();
             if (txt) {
@@ -2012,7 +2060,7 @@
                       "video/mp4;codecs=avc1,mp4a",
                     ]
                   : ["video/mp4;codecs=avc1.42001f", "video/mp4;codecs=avc1"]
-                : ["video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
+                : [...($("sound").checked ? ["video/mp4;codecs=avc1,mp4a.40.2"] : ["video/mp4;codecs=avc1"]), "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
             let chosen = $("format").value;
             let type = types.find(
               (t) =>
@@ -2111,6 +2159,11 @@
             (blob.size / 1000).toFixed(1) +
             " КБ";
           show("download");
+          if (mode==="circle" || mode==="sticker") {
+            window.dispatchEvent(new CustomEvent("kadr-result",{detail:{mode,blob,duration:(b-a)/speed}}));
+            $("tgResult").textContent=mode==="circle"?"Отправить кружок":"Собрать стикерпак";
+            show("tgResult");
+          }
           if (
             typeof File === "function" &&
             navigator.canShare &&
@@ -2210,7 +2263,7 @@
         $("length").textContent = time((b - a) / speed);
         let aspect =
           $("ratio").value === "original"
-            ? aspectLabel(v.videoWidth, v.videoHeight)
+            ? aspectLabel(sourceArea().width, sourceArea().height)
             : $("ratio").selectedOptions[0].textContent;
         $("resultInfo").textContent =
           (aspect
@@ -2425,6 +2478,25 @@
       function effectFilter() {
         return `brightness(${$("bright").value}) contrast(${$("contrast").value}) saturate(${$("sat").value})`;
       }
+      for(const id of ["wmMode","wmAmount"])$(id).oninput=()=>{
+        $("wmRange").hidden=$("wmMode").value==="off";
+        $("wmRangeLabel").textContent=$("wmMode").value==="repair"?"Ширина подписи":"С каждого края";$("wmPercent").value=$("wmAmount").value+"%";
+        refreshEffects();sync();
+      };
+      $("wmOutro").onclick=async()=>{
+        if(!source || busy)return;
+        const initial=source, button=$("wmOutro"), oldEnd=$("end").value;
+        button.disabled=true;$("wmStatus").textContent="Проверяем последние секунды…";
+        try{
+          const cut=await findTikTokOutro(initial,v.duration);
+          if(source!==initial || busy || oldEnd!==$("end").value)return;
+          if(cut===null){$("wmStatus").textContent="Знакомая заставка не найдена. Конец можно выставить вручную.";return;}
+          if(cut<=Number($("start").value)||cut>=Number(oldEnd)){$("wmStatus").textContent="Заставка вне выбранного фрагмента.";return;}
+          $("end").value=cut.toFixed(3);edit("end");
+          $("wmStatus").textContent="Конец фрагмента: "+cut.toFixed(2)+" с. Его можно изменить на шкале.";
+        } catch {if(source===initial)$("wmStatus").textContent="Не удалось проверить заставку. Отметьте конец на шкале.";}
+        finally{if(source===initial)button.disabled=false;}
+      };
       function refreshEffects() {
         applyLayout();
         v.style.filter = effectFilter();
@@ -2465,6 +2537,7 @@
         v.loop = false;
       });
       $("frameReset").onclick = () => {
+        resetWatermark();
         for (const id of ["zoom", "bright", "contrast", "sat"]) $(id).value = 1;
         for (const id of ["panX", "panY"]) $(id).value = 0;
         $("ratio").value = "original";
@@ -2556,7 +2629,7 @@
       cropBox.addEventListener("pointerdown", (e) => {
         if (!source || busy) return;
         const g = cropGeometry(outputRatio());
-        if (v.videoWidth - g.sw < 0.01 && v.videoHeight - g.sh < 0.01) return;
+        if (sourceArea().width - g.sw < 0.01 && sourceArea().height - g.sh < 0.01) return;
         drag = {
           x: e.clientX,
           y: e.clientY,
@@ -2571,8 +2644,8 @@
       cropBox.addEventListener("pointermove", (e) => {
         if (!drag || busy) return;
         const clamp = (n) => Math.max(-1, Math.min(1, n));
-        let dx = v.videoWidth - drag.g.sw,
-          dy = v.videoHeight - drag.g.sh;
+        let dx = sourceArea().width - drag.g.sw,
+          dy = sourceArea().height - drag.g.sh;
         if (dx > 0.01)
           $("panX").value = clamp(
             drag.px - (2 * (e.clientX - drag.x)) / drag.scale / dx,
@@ -2616,5 +2689,23 @@
       $("circleBot").addEventListener("input", botLink);
       botLink();
     </script>
-  </body>
+  <dialog id="tgDialog" aria-labelledby="tgTitle">
+<div class="modalHead"><h2 id="tgTitle">Telegram</h2><button class="secondary" id="tgClose" aria-label="Закрыть">✕</button></div>
+<p id="tgAccount">Аккаунт не подключён.</p>
+<form id="tgLogin"><p>Для личного входа укажите данные своего приложения из <a href="https://my.telegram.org/apps" target="_blank" rel="noopener noreferrer">Telegram API</a>. Сеанс действует в этой вкладке.</p>
+<label>API ID<input id="tgId" inputmode="numeric" pattern="[1-9][0-9]{0,9}" required></label>
+<label>API hash<input id="tgHash" type="password" pattern="[a-fA-F0-9]{32}" required autocomplete="off"></label>
+<button class="primary">Показать QR для входа</button></form>
+<section id="tgQr" hidden><p>На телефоне откройте Telegram → Настройки → Устройства → Подключить устройство и отсканируйте код с этого экрана.</p><canvas id="tgCode"></canvas></section>
+<form id="tgTwoFa" hidden><label>Пароль двухэтапной проверки Telegram<input type="password" id="tgPassword" autocomplete="off" required></label><button class="primary">Подтвердить вход</button></form>
+<button id="tgLogout" class="secondary" hidden>Выйти из Telegram</button>
+<section id="tgCircle" hidden><b>Готовый видеокружок</b><button class="primary" id="tgSend">Отправить в Избранное</button></section>
+<section id="tgPack" hidden><b>Видеостикерпак</b><p>Добавьте экспортированный стикер. Для нескольких стикеров закройте окно и экспортируйте следующий.</p>
+<button id="tgAdd" class="secondary">Добавить текущий стикер</button><div id="tgItems"></div>
+<form id="tgCreate" hidden><label>Название набора<input id="tgPackName" maxlength="64" required></label><label>Адрес t.me/addstickers/…<input id="tgSlug" pattern="[a-zA-Z][a-zA-Z0-9_]{0,63}" maxlength="64" required></label>
+<button id="tgPublish" class="primary">Создать стикерпак</button></form></section>
+<p id="tgStatus" role="status" aria-live="polite"></p><a id="tgPackLink" target="_blank" rel="noopener noreferrer" hidden>Открыть готовый стикерпак</a>
+</dialog><script src="./retouch.js"></script><script src="./outro.js"></script><script src="./telegram/ui.js" defer></script>
+</body>
 </html>
+
