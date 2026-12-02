@@ -1,7 +1,9 @@
 /* Kadr — original application code. Third-party components retain their own licenses. */
-const KADR_OFFICIAL_URL = "https://yellowliltecca.github.io/kadr-video-editor/";
+const KADR_OFFICIAL_URL = "https://kadr.work.gd/";
 const KADR_LOCAL = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
-if(!KADR_LOCAL && (location.origin!=="https://yellowliltecca.github.io" || !location.pathname.startsWith("/kadr-video-editor/"))){
+const KADR_OFFICIAL_ORIGIN = location.origin === new URL(KADR_OFFICIAL_URL).origin;
+const KADR_LEGACY_ORIGIN = location.origin === "https://yellowliltecca.github.io" && location.pathname.startsWith("/kadr-video-editor/");
+if (!KADR_LOCAL && !KADR_OFFICIAL_ORIGIN && !KADR_LEGACY_ORIGIN) {
   const notice=document.createElement("main");
   const heading=document.createElement("h1");heading.textContent="Официальная версия Кадра";
   const message=document.createElement("p");message.textContent="Эта копия редактора запущена вне официального адреса.";
